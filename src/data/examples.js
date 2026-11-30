@@ -44,6 +44,14 @@ export const EXAMPLES = [
     burst: '7 4 1 4',
   },
   {
+    id: 'srtf-arrivals',
+    label: 'SRTF with staggered arrivals',
+    algorithm: 'srtf',
+    quantum: '2',
+    arrival: '0 1 2 3',
+    burst: '8 4 9 5',
+  },
+  {
     id: 'priority-classic',
     label: 'Priority Scheduling (all arrive at 0)',
     algorithm: 'priority',

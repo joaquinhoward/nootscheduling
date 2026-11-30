@@ -32,6 +32,16 @@ const DETAILS = {
       ['Idle', 'The CPU waits when no process has arrived yet'],
     ],
   },
+  srtf: {
+    title: 'Shortest Remaining Time First',
+    summary:
+      'The ready process with the shortest remaining time runs. A newly arrived process can preempt the current one if its remaining time is shorter.',
+    facts: [
+      ['Type', 'Preemptive'],
+      ['Ties', 'Same remaining time: earlier arrival first, then lower process number'],
+      ['Idle', 'The CPU waits when no process has arrived yet'],
+    ],
+  },
   priority: {
     title: 'Priority Scheduling',
     summary:

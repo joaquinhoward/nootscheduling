@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fcfs } from './algorithms/fcfs.js'
 import { roundRobin } from './algorithms/roundRobin.js'
 import { sjf } from './algorithms/sjf.js'
+import { srtf } from './algorithms/srtf.js'
 import { priorityScheduling } from './algorithms/priority.js'
 import { splitList, validateLists, validatePriorities, validateQuantum } from './algorithms/validation.js'
 import { randomPriorities, randomProcesses } from './data/randomProcesses.js'
@@ -16,7 +17,7 @@ import ResultsTable from './components/ResultsTable.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import './App.css'
 
-// Test page for FCFS, Round Robin, SJF and Priority Scheduling. The shared UI may replace it.
+// Test page for the CPU scheduling algorithms. The shared UI may replace it.
 
 const DEFAULT_QUANTUM = '2'
 const STEP_MS = 700
@@ -25,6 +26,7 @@ const ALGORITHM_NAMES = {
   fcfs: 'First-Come, First-Served',
   rr: 'Round Robin',
   sjf: 'Shortest Job First',
+  srtf: 'Shortest Remaining Time First',
   priority: 'Priority Scheduling',
 }
 
@@ -32,6 +34,7 @@ const ALGORITHM_NAMES = {
 function runAlgorithm(algorithm, processes, quantum, priorities) {
   if (algorithm === 'rr') return roundRobin(processes, quantum)
   if (algorithm === 'sjf') return sjf(processes)
+  if (algorithm === 'srtf') return srtf(processes)
   if (algorithm === 'priority') {
     return priorityScheduling(processes.map((p, i) => ({ ...p, priority: priorities[i] })))
   }

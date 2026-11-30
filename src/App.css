@@ -287,7 +287,7 @@ h1 {
   grid-template-columns: 1fr 1fr;
   padding: 4px;
   gap: 4px;
-  border-radius: 21px; /* two rows of pill buttons (4 algorithms) */
+  border-radius: 21px;
   background: var(--secondary);
 }
 

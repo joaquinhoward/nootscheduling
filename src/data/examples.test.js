@@ -10,6 +10,7 @@ describe('EXAMPLES', () => {
       'idle-gap',
       'rr-arrivals',
       'sjf-arrivals',
+      'srtf-arrivals',
       'priority-classic',
     ])
   })
