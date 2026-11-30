@@ -1,4 +1,4 @@
-﻿# nootscheduling
+# nootscheduling
 
 CPU Scheduling Simulator for CS 3104N (Operating Systems), built with React and Vite.
 
@@ -21,6 +21,7 @@ npm run build   # production build in dist/
 | Round Robin (RR) — bonus | `src/algorithms/roundRobin.js` | Done |
 | Shortest Job First (SJF) | `src/algorithms/sjf.js` | Done |
 | Shortest Remaining Time First (SRTF) | `src/algorithms/srtf.js` | Done |
+| Longest Remaining Time First (LRTF) | `src/algorithms/lrtf.js` | Done |
 | Priority Scheduling | `src/algorithms/priority.js` | Done |
 | Preemptive Priority — bonus | `src/algorithms/preemptivePriority.js` | Done |
 
@@ -49,6 +50,12 @@ is **Idle** until the next arrival. (The preemptive version, SRTF, is a separate
 
 Preemptive SJF. The process with the **shortest remaining time** among those that have arrived runs. A new arrival
 preempts the current process only when it has a strictly shorter remaining time; ties go to the earlier arrival, then
+the lower process number.
+
+### LRTF
+
+Preemptive. The process with the **longest remaining time** among those that have arrived runs. As the running process's
+remaining time decreases, a newly arrived or waiting ready process can overtake it; ties go to the earlier arrival, then
 the lower process number.
 
 ### Priority Scheduling
@@ -108,7 +115,7 @@ Formulas: Turnaround = Completion − Arrival, Waiting = Turnaround − Burst, R
 
 ## Simulator
 
-`src/App.jsx` is the simulator page for FCFS, Round Robin, SJF, SRTF, Priority Scheduling, and Preemptive Priority:
+`src/App.jsx` is the simulator page for FCFS, Round Robin, SJF, SRTF, LRTF, Priority Scheduling, and Preemptive Priority:
 
 - **Arrival times** and **Burst times** are typed as lists, e.g. `0 2 4 6` and `5 3 1 2` (spaces or commas).
   Value *i* of each list becomes process P*i*. Both Priority algorithms add a **Priorities** list; Preemptive Priority

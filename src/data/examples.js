@@ -52,6 +52,14 @@ export const EXAMPLES = [
     burst: '8 4 9 5',
   },
   {
+    id: 'lrtf-arrivals',
+    label: 'LRTF with staggered arrivals',
+    algorithm: 'lrtf',
+    quantum: '2',
+    arrival: '0 1 2',
+    burst: '5 3 4',
+  },
+  {
     id: 'priority-classic',
     label: 'Priority Scheduling (all arrive at 0)',
     algorithm: 'priority',

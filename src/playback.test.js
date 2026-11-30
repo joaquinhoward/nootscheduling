@@ -181,6 +181,25 @@ describe('describeStep', () => {
     )
   })
 
+  it('explains why LRTF continues or preempts when remaining time drops', () => {
+    const blocks = [
+      { pid: 1, start: 0, end: 2 },
+      { pid: 2, start: 2, end: 3 },
+      { pid: 1, start: 3, end: 4 },
+    ]
+    const processes = [
+      { pid: 1, arrival: 0, burst: 3, completion: 4 },
+      { pid: 2, arrival: 1, burst: 2, completion: 3 },
+    ]
+
+    expect(describeStep(blocks, processes, 1, 'lrtf')).toBe(
+      'Step 1 of 4: At 0, P1 arrives with burst time 3. P1 runs from 0 to 1. At 1, P2 arrives with burst time 2. P1 remains longest with 2 units remaining and continues.',
+    )
+    expect(describeStep(blocks, processes, 2, 'lrtf')).toBe(
+      'Step 2 of 4: P1 runs from 1 to 2. P2 has the longest remaining time (2 units), so it preempts P1 (1 remaining).',
+    )
+  })
+
   it('explains aging and preemption decisions for Preemptive Priority', () => {
     const events = [
       { type: 'dispatch', time: 0, selectedPid: 1, selectedPriority: 2 },

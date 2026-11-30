@@ -94,7 +94,8 @@ function remainingAtTime(gantt, results, pid, time) {
   return Math.max(0, process.burst - used)
 }
 
-function describeSrtfDecision(gantt, results, time, runningPid) {
+function describeRemainingDecision(gantt, results, time, runningPid, algorithm) {
+  const isLongest = algorithm === 'lrtf'
   const ready = results
     .filter((process) => process.arrival <= time)
     .map((process) => ({
@@ -104,25 +105,28 @@ function describeSrtfDecision(gantt, results, time, runningPid) {
     .filter((process) => process.remaining > 0)
     .sort(
       (a, b) =>
-        a.remaining - b.remaining || a.arrival - b.arrival || a.pid - b.pid,
+        (isLongest ? b.remaining - a.remaining : a.remaining - b.remaining) ||
+        a.arrival - b.arrival ||
+        a.pid - b.pid,
     )
   const selected = ready[0]
   if (!selected) return []
 
+  const adjective = isLongest ? 'longest' : 'shortest'
   const selectedName = `P${selected.pid}`
   const selectedTime = `${selected.remaining} ${selected.remaining === 1 ? 'unit' : 'units'}`
   const runningName = `P${runningPid}`
   const runningTime = remainingAtTime(gantt, results, runningPid, time)
 
   if (selected.pid === runningPid) {
-    return [`${runningName} remains shortest with ${selectedTime} remaining and continues.`]
+    return [`${runningName} remains ${adjective} with ${selectedTime} remaining and continues.`]
   }
   if (runningTime === 0) {
-    return [`${selectedName} has the shortest remaining time (${selectedTime}) and is selected next.`]
+    return [`${selectedName} has the ${adjective} remaining time (${selectedTime}) and is selected next.`]
   }
 
   return [
-    `${selectedName} has the shortest remaining time (${selectedTime}), so it preempts ${runningName} (${runningTime} remaining).`,
+    `${selectedName} has the ${adjective} remaining time (${selectedTime}), so it preempts ${runningName} (${runningTime} remaining).`,
   ]
 }
 
@@ -172,7 +176,9 @@ export function describeStep(gantt, results, step, algorithm, events = []) {
     parts.push(...describeArrivals(results, end, algorithm))
 
     if (algorithm === 'srtf' && arrivals.length > 0) {
-      parts.push(...describeSrtfDecision(gantt, results, end, block.pid))
+      parts.push(...describeRemainingDecision(gantt, results, end, block.pid, algorithm))
+    } else if (algorithm === 'lrtf' && (arrivals.length > 0 || block.end === end)) {
+      parts.push(...describeRemainingDecision(gantt, results, end, block.pid, algorithm))
     } else if (algorithm === 'rr') {
       parts.push(...describeRoundRobinDecision(block, end, arrivals, finishes))
     }

@@ -42,6 +42,16 @@ const DETAILS = {
       ['Idle', 'The CPU waits when no process has arrived yet'],
     ],
   },
+  lrtf: {
+    title: 'Longest Remaining Time First',
+    summary:
+      'The ready process with the longest remaining time runs. As the running process executes, another ready or newly arrived process can overtake it.',
+    facts: [
+      ['Type', 'Preemptive'],
+      ['Ties', 'Same remaining time: earlier arrival first, then lower process number'],
+      ['Idle', 'The CPU waits when no process has arrived yet'],
+    ],
+  },
   priority: {
     title: 'Priority Scheduling',
     summary:
