@@ -53,6 +53,17 @@ const DETAILS = {
       ['Idle', 'The CPU waits when no process has arrived yet'],
     ],
   },
+  'priority-preemptive': {
+    title: 'Preemptive Priority Scheduling',
+    summary:
+      'The ready process with the highest effective priority runs. A higher-priority arrival or a waiting process that ages can preempt it.',
+    facts: [
+      ['Type', 'Preemptive'],
+      ['Priority', 'Lower number = higher priority; effective priority cannot fall below 0'],
+      ['Aging', 'Every full interval of ready-queue waiting improves effective priority by 1. Running processes do not age.'],
+      ['Ties', 'Equal priority does not preempt the running process; dispatch ties use earlier arrival, then lower process number'],
+    ],
+  },
 }
 
 export default function AlgorithmDetails({ algorithm }) {

@@ -66,6 +66,15 @@ export function validateQuantum(raw) {
 }
 
 /**
+ * @param {string} raw
+ * @returns {{ interval: number | null, error: string | null }}
+ */
+export function validateAgingInterval(raw) {
+  const { value, error } = checkField(raw, 'Aging Interval', 1, 'Aging Interval must be at least 1.')
+  return error ? { interval: null, error } : { interval: value, error: null }
+}
+
+/**
  * Splits a list like "0, 2  4,6" into ["0", "2", "4", "6"].
  * @param {string} text
  */

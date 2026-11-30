@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { splitList, validateLists, validatePriorities, validateProcesses, validateQuantum } from './validation.js'
+import {
+  splitList,
+  validateAgingInterval,
+  validateLists,
+  validatePriorities,
+  validateProcesses,
+  validateQuantum,
+} from './validation.js'
 
 describe('validateProcesses', () => {
   it('parses valid rows, trimming spaces', () => {
@@ -67,6 +74,20 @@ describe('validateProcesses upper limit', () => {
 describe('validateQuantum', () => {
   it('rejects a quantum above 1000', () => {
     expect(validateQuantum('1001')).toEqual({ quantum: null, error: 'Time Quantum must be at most 1000.' })
+  })
+
+  describe('validateAgingInterval', () => {
+    it('accepts a whole number between 1 and 1000', () => {
+      expect(validateAgingInterval(' 5 ')).toEqual({ interval: 5, error: null })
+      expect(validateAgingInterval('1000')).toEqual({ interval: 1000, error: null })
+    })
+
+    it('rejects empty, non-whole, below-range, and above-range values', () => {
+      expect(validateAgingInterval('')).toEqual({ interval: null, error: 'Aging Interval is required.' })
+      expect(validateAgingInterval('1.5')).toEqual({ interval: null, error: 'Aging Interval must be a whole number.' })
+      expect(validateAgingInterval('0')).toEqual({ interval: null, error: 'Aging Interval must be at least 1.' })
+      expect(validateAgingInterval('1001')).toEqual({ interval: null, error: 'Aging Interval must be at most 1000.' })
+    })
   })
 
   it('accepts a whole number of at least 1', () => {

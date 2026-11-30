@@ -20,7 +20,9 @@ npm run build   # production build in dist/
 | First-Come, First-Served (FCFS) | `src/algorithms/fcfs.js` | Done |
 | Round Robin (RR) — bonus | `src/algorithms/roundRobin.js` | Done |
 | Shortest Job First (SJF) | `src/algorithms/sjf.js` | Done |
+| Shortest Remaining Time First (SRTF) | `src/algorithms/srtf.js` | Done |
 | Priority Scheduling | `src/algorithms/priority.js` | Done |
+| Preemptive Priority — bonus | `src/algorithms/preemptivePriority.js` | Done |
 
 ### FCFS
 
@@ -43,13 +45,31 @@ Non-preemptive. Whenever the CPU is free, the arrived process with the **shortes
 Ties on burst time go to the earlier arrival, then to the lower process number. When no process has arrived, the CPU
 is **Idle** until the next arrival. (The preemptive version, SRTF, is a separate algorithm.)
 
+### SRTF
+
+Preemptive SJF. The process with the **shortest remaining time** among those that have arrived runs. A new arrival
+preempts the current process only when it has a strictly shorter remaining time; ties go to the earlier arrival, then
+the lower process number.
+
 ### Priority Scheduling
 
 Non-preemptive. Each process also has a priority, a whole number of at least 0, where a **lower number means a higher
 priority**. Whenever the CPU is free, the arrived process with the highest priority runs to completion. Ties on
 priority go to the earlier arrival, then to the lower process number. When no process has arrived, the CPU is Idle
 until the next arrival. Its `results` rows also carry `priority`, so the results table shows a Priority column.
-(Preemptive Priority is a separate algorithm.)
+
+### Preemptive Priority
+
+Preemptive. A lower priority number is higher priority, and a newly ready process preempts the running process only
+when its effective priority is strictly higher. Equal priorities do not preempt the running process. When choosing a
+process after the CPU becomes free, ties go to earlier arrival, then lower process number.
+
+The **aging interval** defaults to 5 time units and is configurable. Every full interval a process waits in the ready
+queue improves its effective priority by 1, clamped at 0. Waiting time is cumulative across preemptions, and running
+processes do not age. The results table shows both base and current effective priority, updating the latter with
+playback and showing its final value when the schedule is complete. The exam Set B Q7 example uses an interval of
+1000 because that problem does not specify aging; this avoids priority changes during the example schedule. A separate
+example demonstrates aging-triggered preemption.
 
 ## Adding an algorithm
 
@@ -63,7 +83,8 @@ Every algorithm takes processes and returns the same result shape, so the UI can
 {
   gantt:    [{ pid: 1, start: 0, end: 2 }, { pid: 'Idle', start: 2, end: 4 }, ...],
   results:  [{ pid, arrival, burst, completion, turnaround, waiting, response }, ...], // sorted by pid
-  averages: { turnaround, waiting, response }  // rounded to 2 decimals
+  averages: { turnaround, waiting, response }, // rounded to 2 decimals
+  events:   [...] // Preemptive Priority only: aging and scheduling narration events
 }
 ```
 
@@ -79,23 +100,25 @@ export function myAlgorithm(processes) {
 }
 ```
 
-Input validation (1–10 processes, Arrival Time ≥ 0, Burst Time ≥ 1, Time Quantum ≥ 1, whole numbers, every value at
-most 1000 so huge inputs cannot freeze the page) is in `src/algorithms/validation.js`. `validatePriorities` checks the
-Priorities list (one whole number ≥ 0 per process).
+Input validation (1–10 processes, Arrival Time ≥ 0, Burst Time ≥ 1, Time Quantum and Aging Interval ≥ 1, whole
+numbers, every value at most 1000 so huge inputs cannot freeze the page) is in `src/algorithms/validation.js`.
+`validatePriorities` checks the Priorities list (one whole number ≥ 0 per process).
 
 Formulas: Turnaround = Completion − Arrival, Waiting = Turnaround − Burst, Response = First start − Arrival.
 
-## Test page
+## Simulator
 
-`src/App.jsx` is the test page for FCFS, Round Robin, SJF and Priority Scheduling:
+`src/App.jsx` is the simulator page for FCFS, Round Robin, SJF, SRTF, Priority Scheduling, and Preemptive Priority:
 
 - **Arrival times** and **Burst times** are typed as lists, e.g. `0 2 4 6` and `5 3 1 2` (spaces or commas).
-  Value *i* of each list becomes process P*i*. Priority Scheduling adds a **Priorities** list in the same format.
-  Press Enter in any field to run.
+  Value *i* of each list becomes process P*i*. Both Priority algorithms add a **Priorities** list; Preemptive Priority
+  also adds an **Aging interval**. Press Enter in any field to run.
 - **Random** fills in 3–6 random processes and runs them. **Load an example** runs a ready-made set (lecture
-  examples, an idle gap, arrivals during a quantum, SJF with staggered arrivals, Priority with all arrivals at 0).
+  examples, an idle gap, arrivals during a quantum, SJF/SRTF with staggered arrivals, classic Priority, and
+  Preemptive Priority examples).
 - Errors appear under the field they belong to.
-- After a run, **Play**, **Prev**, **Next** and the slider step through the Gantt chart one block at a time. The
-  results table fills in as each process finishes, and the averages appear at the last step.
+- After a run, **Play**, **Prev**, **Next** and the slider step through arrivals, scheduling boundaries, and (for
+  Preemptive Priority) aging events without splitting continuous Gantt blocks. Decision narration explains
+  preemption and tie behavior. The results table fills in as each process finishes, and averages appear at the last step.
 - The sun/moon button in the top right switches between light and dark mode. The page follows the system setting
   until you pick one, then remembers your choice.

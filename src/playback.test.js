@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { describeStep, playbackStepCount, playbackTimes, timeAtStep } from './playback.js'
+import {
+  describeStep,
+  effectivePrioritiesAtTime,
+  playbackStepCount,
+  playbackTimes,
+  timeAtStep,
+} from './playback.js'
 
 const gantt = [
   { pid: 1, start: 0, end: 2 },
@@ -35,6 +41,44 @@ describe('timeAtStep', () => {
     expect(timeAtStep(gantt, results, 0)).toBe(0)
     expect(timeAtStep(gantt, results, 2)).toBe(4)
     expect(timeAtStep(gantt, results, 4)).toBe(7)
+  })
+
+  it('includes scheduler event times without splitting Gantt blocks', () => {
+    const blocks = [{ pid: 1, start: 0, end: 5 }]
+    const processes = [{ pid: 1, arrival: 0 }]
+    const events = [{ time: 2, type: 'aging' }]
+
+    expect(playbackTimes(blocks, processes, events)).toEqual([0, 2, 5])
+    expect(playbackStepCount(blocks, processes, events)).toBe(2)
+    expect(timeAtStep(blocks, processes, 1, events)).toBe(2)
+  })
+})
+
+describe('effectivePrioritiesAtTime', () => {
+  it('updates current priorities as aging events are reached and keeps the final values', () => {
+    const processes = [
+      { pid: 1, priority: 3 },
+      { pid: 2, priority: 4 },
+    ]
+    const events = [
+      { type: 'aging', time: 3, pid: 2, from: 4, to: 3 },
+      { type: 'aging', time: 4, pid: 1, from: 3, to: 2 },
+      { type: 'aging', time: 5, pid: 2, from: 3, to: 2 },
+      { type: 'preempt', time: 6, runningPid: 1, selectedPid: 2 },
+    ]
+
+    expect([...effectivePrioritiesAtTime(processes, events, 2)]).toEqual([
+      [1, 3],
+      [2, 4],
+    ])
+    expect([...effectivePrioritiesAtTime(processes, events, 4)]).toEqual([
+      [1, 2],
+      [2, 3],
+    ])
+    expect([...effectivePrioritiesAtTime(processes, events, 6)]).toEqual([
+      [1, 2],
+      [2, 2],
+    ])
   })
 })
 
@@ -134,6 +178,49 @@ describe('describeStep', () => {
       ),
     ).toBe(
       'Step 2 of 3: P3 runs from 17 to 26. P3 finishes. At 26, P2 arrives with burst time 2. P2 has the shortest remaining time (2 units) and is selected next.',
+    )
+  })
+
+  it('explains aging and preemption decisions for Preemptive Priority', () => {
+    const events = [
+      { type: 'dispatch', time: 0, selectedPid: 1, selectedPriority: 2 },
+      { type: 'aging', time: 2, pid: 2, from: 3, to: 2, waited: 2 },
+      {
+        type: 'tie',
+        time: 2,
+        runningPid: 1,
+        runningPriority: 2,
+        candidatePid: 2,
+        candidatePriority: 2,
+      },
+      { type: 'aging', time: 4, pid: 2, from: 2, to: 1, waited: 4 },
+      {
+        type: 'preempt',
+        time: 4,
+        runningPid: 1,
+        runningPriority: 2,
+        selectedPid: 2,
+        selectedPriority: 1,
+      },
+    ]
+
+    expect(
+      describeStep(
+        [
+          { pid: 1, start: 0, end: 4 },
+          { pid: 2, start: 4, end: 6 },
+          { pid: 1, start: 6, end: 8 },
+        ],
+        [
+          { pid: 1, arrival: 0, burst: 6, priority: 2, completion: 8 },
+          { pid: 2, arrival: 0, burst: 2, priority: 3, completion: 6 },
+        ],
+        2,
+        'priority-preemptive',
+        events,
+      ),
+    ).toBe(
+      `Step 2 of 4: P1 runs from 2 to 4. P2's effective priority improves from 2 to 1 after 4 units waiting in the ready queue. P2 (effective priority 1) outranks P1 (2), so it preempts P1.`,
     )
   })
 })

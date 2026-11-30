@@ -1,4 +1,4 @@
-import { splitList } from '../algorithms/validation.js'
+import { MAX_VALUE, splitList } from '../algorithms/validation.js'
 import { EXAMPLES } from '../data/examples.js'
 
 const ALGORITHM_OPTIONS = [
@@ -7,6 +7,7 @@ const ALGORITHM_OPTIONS = [
   { id: 'sjf', label: 'SJF' },
   { id: 'srtf', label: 'SRTF' },
   { id: 'priority', label: 'Priority' },
+  { id: 'priority-preemptive', label: 'Preemptive Priority' },
 ]
 
 function FieldErrors({ id, messages }) {
@@ -57,17 +58,27 @@ export default function ControlsCard({
   arrival,
   burst,
   priority,
+  agingInterval,
   errors,
   onAlgorithm,
   onQuantum,
   onArrival,
   onBurst,
   onPriority,
+  onAgingInterval,
   onRun,
   onRandom,
   onExample,
   onReset,
 }) {
+  const intervalText = String(agingInterval ?? '').trim()
+  const parsedInterval = Number(intervalText)
+  const hasWholeInterval = intervalText !== '' && Number.isInteger(parsedInterval)
+  const adjustAgingInterval = (change) => {
+    const current = hasWholeInterval ? parsedInterval : 1
+    onAgingInterval(String(Math.max(1, Math.min(MAX_VALUE, current + change))))
+  }
+
   return (
     <form
       className="card controls"
@@ -109,7 +120,7 @@ export default function ControlsCard({
         errors={errors.burst}
       />
 
-      {algorithm === 'priority' && (
+      {(algorithm === 'priority' || algorithm === 'priority-preemptive') && (
         <ListField
           id="priority"
           label="Priorities"
@@ -119,6 +130,60 @@ export default function ControlsCard({
           errors={errors.priority}
           hint="Lower number = higher priority. Separate values with spaces or commas."
         />
+      )}
+
+      {algorithm === 'priority-preemptive' && (
+        <div className="field">
+          <div className="field-label">
+            <label htmlFor="aging-interval">Aging interval</label>
+          </div>
+          <div className="aging-stepper">
+            <input
+              id="aging-interval"
+              className="text-input aging-stepper-input"
+              inputMode="numeric"
+              value={agingInterval}
+              autoComplete="off"
+              aria-invalid={Boolean(errors.agingInterval)}
+              aria-describedby={errors.agingInterval ? 'aging-interval-errors' : 'aging-interval-hint'}
+              onChange={(e) => onAgingInterval(e.target.value)}
+            />
+            <div className="aging-stepper-buttons">
+              <button
+                type="button"
+                className="aging-stepper-button"
+                aria-label="Increase aging interval"
+                title="Increase aging interval"
+                disabled={hasWholeInterval && parsedInterval >= MAX_VALUE}
+                onClick={() => adjustAgingInterval(1)}
+              >
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M2 8.5 6 3.5l4 5H2Z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="aging-stepper-button"
+                aria-label="Decrease aging interval"
+                title="Decrease aging interval"
+                disabled={hasWholeInterval && parsedInterval <= 1}
+                onClick={() => adjustAgingInterval(-1)}
+              >
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="m2 3.5 4 5 4-5H2Z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          {errors.agingInterval ? (
+            <FieldErrors id="aging-interval-errors" messages={[errors.agingInterval]} />
+          ) : (
+            <p className="hint" id="aging-interval-hint">
+              Every full interval waiting improves effective priority by 1, down to 0. A large interval (up to 1000)
+              delays aging and can effectively disable it for shorter schedules.
+            </p>
+          )}
+        </div>
       )}
 
       {algorithm === 'rr' && (

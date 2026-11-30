@@ -357,6 +357,66 @@ h1 {
   max-width: 120px;
 }
 
+.aging-stepper {
+  display: flex;
+  max-width: 140px;
+  min-height: 42px;
+}
+
+.aging-stepper-input {
+  min-width: 0;
+  flex: 1;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.aging-stepper-input[aria-invalid='true'] {
+  border-right: 0;
+}
+
+.aging-stepper-buttons {
+  display: flex;
+  flex-direction: column;
+  width: 34px;
+}
+
+.aging-stepper-button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.aging-stepper-button:first-child {
+  border-bottom: 0;
+  border-radius: 0 10px 0 0;
+}
+
+.aging-stepper-button:last-child {
+  border-radius: 0 0 10px 0;
+}
+
+.aging-stepper-button:hover:not(:disabled) {
+  background: var(--secondary);
+  color: var(--text);
+}
+
+.aging-stepper-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.aging-stepper-button svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
 .select {
   cursor: pointer;
 }

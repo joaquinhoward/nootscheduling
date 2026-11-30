@@ -4,7 +4,14 @@ import { roundRobin } from './algorithms/roundRobin.js'
 import { sjf } from './algorithms/sjf.js'
 import { srtf } from './algorithms/srtf.js'
 import { priorityScheduling } from './algorithms/priority.js'
-import { splitList, validateLists, validatePriorities, validateQuantum } from './algorithms/validation.js'
+import { preemptivePriority } from './algorithms/preemptivePriority.js'
+import {
+  splitList,
+  validateAgingInterval,
+  validateLists,
+  validatePriorities,
+  validateQuantum,
+} from './algorithms/validation.js'
 import { randomPriorities, randomProcesses } from './data/randomProcesses.js'
 import { EXAMPLES } from './data/examples.js'
 import { describeStep, playbackStepCount, timeAtStep } from './playback.js'
@@ -17,26 +24,30 @@ import ResultsTable from './components/ResultsTable.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import './App.css'
 
-// Test page for the CPU scheduling algorithms. The shared UI may replace it.
+// Main simulator page for CPU scheduling algorithms.
 
 const DEFAULT_QUANTUM = '2'
+const DEFAULT_AGING_INTERVAL = '5'
 const STEP_MS = 700
-const NO_ERRORS = { arrival: [], burst: [], priority: [], general: [], quantum: null }
+const NO_ERRORS = { arrival: [], burst: [], priority: [], general: [], quantum: null, agingInterval: null }
 const ALGORITHM_NAMES = {
   fcfs: 'First-Come, First-Served',
   rr: 'Round Robin',
   sjf: 'Shortest Job First',
   srtf: 'Shortest Remaining Time First',
   priority: 'Priority Scheduling',
+  'priority-preemptive': 'Preemptive Priority Scheduling',
 }
 
 // Runs the chosen algorithm on already-validated input.
-function runAlgorithm(algorithm, processes, quantum, priorities) {
+function runAlgorithm(algorithm, processes, quantum, priorities, agingInterval) {
   if (algorithm === 'rr') return roundRobin(processes, quantum)
   if (algorithm === 'sjf') return sjf(processes)
   if (algorithm === 'srtf') return srtf(processes)
-  if (algorithm === 'priority') {
-    return priorityScheduling(processes.map((p, i) => ({ ...p, priority: priorities[i] })))
+  if (algorithm === 'priority' || algorithm === 'priority-preemptive') {
+    const rankedProcesses = processes.map((p, i) => ({ ...p, priority: priorities[i] }))
+    if (algorithm === 'priority-preemptive') return preemptivePriority(rankedProcesses, agingInterval)
+    return priorityScheduling(rankedProcesses)
   }
   return fcfs(processes)
 }
@@ -47,12 +58,13 @@ export default function App() {
   const [arrival, setArrival] = useState('')
   const [burst, setBurst] = useState('')
   const [priority, setPriority] = useState('')
+  const [agingInterval, setAgingInterval] = useState(DEFAULT_AGING_INTERVAL)
   const [errors, setErrors] = useState(NO_ERRORS)
   const [output, setOutput] = useState(null)
   const [step, setStep] = useState(0)
   const [playing, setPlaying] = useState(false)
 
-  const total = output ? playbackStepCount(output.gantt, output.results) : 0
+  const total = output ? playbackStepCount(output.gantt, output.results, output.events) : 0
   const isPlaying = playing && step < total
 
   // Advance one event interval every STEP_MS while playing; stops at the last event.
@@ -67,22 +79,38 @@ export default function App() {
   const simulate = (values) => {
     const { processes, errors: listErrors } = validateLists(values.arrival, values.burst)
     const checked = values.algorithm === 'rr' ? validateQuantum(values.quantum) : { quantum: null, error: null }
+    const checkedAging =
+      values.algorithm === 'priority-preemptive'
+        ? validateAgingInterval(values.agingInterval)
+        : { interval: null, error: null }
+    const needsPriority = values.algorithm === 'priority' || values.algorithm === 'priority-preemptive'
     const ranked =
-      values.algorithm === 'priority'
+      needsPriority
         ? validatePriorities(values.priority, processes ? processes.length : splitList(values.arrival).length)
         : { priorities: null, errors: [] }
     setPlaying(false)
 
-    if (!processes || checked.error || ranked.errors.length > 0) {
-      setErrors({ ...listErrors, priority: ranked.errors, quantum: checked.error })
+    if (!processes || checked.error || checkedAging.error || ranked.errors.length > 0) {
+      setErrors({
+        ...listErrors,
+        priority: ranked.errors,
+        quantum: checked.error,
+        agingInterval: checkedAging.error,
+      })
       setOutput(null)
       return
     }
 
-    const result = runAlgorithm(values.algorithm, processes, checked.quantum, ranked.priorities)
+    const result = runAlgorithm(
+      values.algorithm,
+      processes,
+      checked.quantum,
+      ranked.priorities,
+      checkedAging.interval,
+    )
     setErrors(NO_ERRORS)
     setOutput({ algorithm: values.algorithm, quantum: checked.quantum, ...result })
-    setStep(playbackStepCount(result.gantt, result.results))
+    setStep(playbackStepCount(result.gantt, result.results, result.events))
   }
 
   // Any edit hides results and errors that no longer match the inputs.
@@ -99,12 +127,19 @@ export default function App() {
     setArrival(values.arrival)
     setBurst(values.burst)
     setPriority(values.priority ?? '')
-    simulate({ priority: '', ...values })
+    setAgingInterval(values.agingInterval ?? DEFAULT_AGING_INTERVAL)
+    simulate({ priority: '', agingInterval: DEFAULT_AGING_INTERVAL, ...values })
   }
 
   const runRandom = () => {
     const lists = randomProcesses()
-    fill({ algorithm, quantum, ...lists, priority: randomPriorities(splitList(lists.arrival).length) })
+    fill({
+      algorithm,
+      quantum,
+      agingInterval,
+      ...lists,
+      priority: randomPriorities(splitList(lists.arrival).length),
+    })
   }
 
   const reset = () => {
@@ -113,6 +148,7 @@ export default function App() {
     setArrival('')
     setBurst('')
     setPriority('')
+    setAgingInterval(DEFAULT_AGING_INTERVAL)
     setErrors(NO_ERRORS)
     setOutput(null)
     setPlaying(false)
@@ -149,6 +185,7 @@ export default function App() {
             arrival={arrival}
             burst={burst}
             priority={priority}
+            agingInterval={agingInterval}
             errors={errors}
             onAlgorithm={(id) => {
               // Clicking the algorithm that is already selected keeps the results.
@@ -158,7 +195,8 @@ export default function App() {
             onArrival={edit(setArrival)}
             onBurst={edit(setBurst)}
             onPriority={edit(setPriority)}
-            onRun={() => simulate({ algorithm, quantum, arrival, burst, priority })}
+            onAgingInterval={edit(setAgingInterval)}
+            onRun={() => simulate({ algorithm, quantum, arrival, burst, priority, agingInterval })}
             onRandom={runRandom}
             onExample={fill}
             onReset={reset}
@@ -182,12 +220,12 @@ export default function App() {
                   </span>
                 </div>
                 <p className="status" aria-live="polite">
-                  {describeStep(output.gantt, output.results, step, output.algorithm)}
+                  {describeStep(output.gantt, output.results, step, output.algorithm, output.events)}
                 </p>
                 <GanttChart
                   gantt={output.gantt}
                   results={output.results}
-                  currentTime={timeAtStep(output.gantt, output.results, step)}
+                  currentTime={timeAtStep(output.gantt, output.results, step, output.events)}
                 />
                 <PlaybackBar
                   step={step}
@@ -208,8 +246,10 @@ export default function App() {
                 <ResultsTable
                   results={output.results}
                   averages={output.averages}
-                  time={timeAtStep(output.gantt, output.results, step)}
+                  time={timeAtStep(output.gantt, output.results, step, output.events)}
                   complete={step === total}
+                  algorithm={output.algorithm}
+                  events={output.events}
                 />
               </section>
             </>
