@@ -5,10 +5,10 @@ const EDGE_GAP = 24
 
 /**
  * Renders a Gantt timeline: [{ pid, start, end }], where pid is a process
- * number or "Idle". Block widths are proportional to their duration. Blocks at
- * or after `step` are not reached yet and show as dashed outlines.
+ * number or "Idle". Block widths are proportional to their duration. Playback
+ * progress fills a block in place without splitting it.
  */
-export default function GanttChart({ gantt, results, step, currentTime }) {
+export default function GanttChart({ gantt, results, currentTime }) {
   const scrollRef = useRef(null)
 
   // Keep the current block in view when the chart is wider than its card.
@@ -30,15 +30,17 @@ export default function GanttChart({ gantt, results, step, currentTime }) {
     } else if (right > viewRight - EDGE_GAP) {
       container.scrollLeft = right - container.clientWidth + EDGE_GAP
     }
-  }, [step, gantt])
+  }, [currentTime, gantt])
 
   return (
     <div className="gantt-scroll" ref={scrollRef}>
       <div className="gantt" role="list" aria-label="Gantt chart">
         {gantt.map((block, index) => {
           const isIdle = block.pid === 'Idle'
-          const reached = index < step
-          const isCurrent = index === step - 1
+          const progress = Math.max(0, Math.min(1, (currentTime - block.start) / (block.end - block.start)))
+          const reached = progress === 1
+          const isProgress = progress > 0 && progress < 1
+          const isCurrent = currentTime > block.start && currentTime <= block.end
           const name = isIdle ? 'Idle' : `P${block.pid}`
           const arrivals = new Map()
           for (const result of results) {
@@ -53,7 +55,8 @@ export default function GanttChart({ gantt, results, step, currentTime }) {
             'gantt-block',
             isIdle && 'gantt-idle',
             reached && !isIdle && 'gantt-reached',
-            !reached && 'gantt-pending',
+            isProgress && !isIdle && 'gantt-progress',
+            progress === 0 && 'gantt-pending',
             isCurrent && 'gantt-current',
           ]
             .filter(Boolean)
@@ -66,6 +69,7 @@ export default function GanttChart({ gantt, results, step, currentTime }) {
               className={classes}
               style={{
                 flexGrow: block.end - block.start,
+                '--progress': `${progress * 100}%`,
                 ...(isIdle ? {} : { '--accent': processColor(block.pid) }),
               }}
               title={`${name}: ${block.start} to ${block.end}`}

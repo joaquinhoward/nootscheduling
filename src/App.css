@@ -554,6 +554,15 @@ h1 {
   border-color: var(--accent);
 }
 
+.gantt-progress {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--accent) var(--block-mix), var(--surface-solid)) var(--progress),
+    transparent var(--progress)
+  );
+  border-color: var(--accent);
+}
+
 .gantt-pending {
   background: transparent;
   border-style: dashed;

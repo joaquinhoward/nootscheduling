@@ -7,7 +7,7 @@ import { priorityScheduling } from './algorithms/priority.js'
 import { splitList, validateLists, validatePriorities, validateQuantum } from './algorithms/validation.js'
 import { randomPriorities, randomProcesses } from './data/randomProcesses.js'
 import { EXAMPLES } from './data/examples.js'
-import { describeStep, timeAtStep } from './playback.js'
+import { describeStep, playbackStepCount, timeAtStep } from './playback.js'
 import ControlsCard from './components/ControlsCard.jsx'
 import AlgorithmDetails from './components/AlgorithmDetails.jsx'
 import StatCards from './components/StatCards.jsx'
@@ -52,10 +52,10 @@ export default function App() {
   const [step, setStep] = useState(0)
   const [playing, setPlaying] = useState(false)
 
-  const total = output ? output.gantt.length : 0
+  const total = output ? playbackStepCount(output.gantt, output.results) : 0
   const isPlaying = playing && step < total
 
-  // Advance one block every STEP_MS while playing; stops by itself at the last step.
+  // Advance one event interval every STEP_MS while playing; stops at the last event.
   useEffect(() => {
     if (!isPlaying) return undefined
     const id = setInterval(() => setStep((s) => Math.min(s + 1, total)), STEP_MS)
@@ -82,7 +82,7 @@ export default function App() {
     const result = runAlgorithm(values.algorithm, processes, checked.quantum, ranked.priorities)
     setErrors(NO_ERRORS)
     setOutput({ algorithm: values.algorithm, quantum: checked.quantum, ...result })
-    setStep(result.gantt.length)
+    setStep(playbackStepCount(result.gantt, result.results))
   }
 
   // Any edit hides results and errors that no longer match the inputs.
@@ -182,13 +182,12 @@ export default function App() {
                   </span>
                 </div>
                 <p className="status" aria-live="polite">
-                  {describeStep(output.gantt, output.results, step)}
+                  {describeStep(output.gantt, output.results, step, output.algorithm)}
                 </p>
                 <GanttChart
                   gantt={output.gantt}
                   results={output.results}
-                  step={step}
-                  currentTime={timeAtStep(output.gantt, step)}
+                  currentTime={timeAtStep(output.gantt, output.results, step)}
                 />
                 <PlaybackBar
                   step={step}
@@ -209,7 +208,7 @@ export default function App() {
                 <ResultsTable
                   results={output.results}
                   averages={output.averages}
-                  time={timeAtStep(output.gantt, step)}
+                  time={timeAtStep(output.gantt, output.results, step)}
                   complete={step === total}
                 />
               </section>
