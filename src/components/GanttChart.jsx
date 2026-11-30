@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { processColor } from '../colors.js'
+import { assignArrivalLanes, requiredArrivalPadding } from '../ganttLayout.js'
 
 const EDGE_GAP = 24
+const ARRIVAL_LANE_SPACING = 28
 
 /**
  * Renders a Gantt timeline: [{ pid, start, end }], where pid is a process
@@ -10,6 +12,48 @@ const EDGE_GAP = 24
  */
 export default function GanttChart({ gantt, results, currentTime }) {
   const scrollRef = useRef(null)
+  const [arrivalLanes, setArrivalLanes] = useState({})
+  const [leftPadding, setLeftPadding] = useState(14)
+  const laneCount = Math.max(1, ...Object.values(arrivalLanes).map((lane) => lane + 1))
+
+  useLayoutEffect(() => {
+    const container = scrollRef.current
+    if (!container) return undefined
+
+    const measureLanes = () => {
+      const markers = [...container.querySelectorAll('.gantt-arrival-marker')]
+        .map((marker) => {
+          const label = marker.querySelector('.gantt-arrival-label')
+          const { left, right } = label.getBoundingClientRect()
+          return { id: marker.dataset.arrivalTime, left, right }
+        })
+      const firstBlock = container.querySelector('.gantt-block')
+      if (firstBlock && markers.length > 0) {
+        const chartStart = firstBlock.getBoundingClientRect().left
+        const requiredPadding = requiredArrivalPadding(
+          chartStart,
+          markers.map((marker) => marker.left),
+        )
+        setLeftPadding((current) => (current === requiredPadding ? current : requiredPadding))
+      }
+      const { lanes: nextLanes } = assignArrivalLanes(markers)
+
+      setArrivalLanes((current) => {
+        const keys = Object.keys(nextLanes)
+        if (
+          keys.length === Object.keys(current).length &&
+          keys.every((time) => current[time] === nextLanes[time])
+        ) {
+          return current
+        }
+        return nextLanes
+      })
+    }
+
+    measureLanes()
+    window.addEventListener('resize', measureLanes)
+    return () => window.removeEventListener('resize', measureLanes)
+  }, [gantt, results])
 
   // Keep the current block in view when the chart is wider than its card.
   // Only the chart scrolls sideways; the page itself does not move.
@@ -33,8 +77,13 @@ export default function GanttChart({ gantt, results, currentTime }) {
   }, [currentTime, gantt])
 
   return (
-    <div className="gantt-scroll" ref={scrollRef}>
-      <div className="gantt" role="list" aria-label="Gantt chart">
+    <div className="gantt-scroll" ref={scrollRef} style={{ paddingLeft: `${leftPadding}px` }}>
+      <div
+        className="gantt"
+        role="list"
+        aria-label="Gantt chart"
+        style={{ paddingTop: `${36 + (laneCount - 1) * ARRIVAL_LANE_SPACING}px` }}
+      >
         {gantt.map((block, index) => {
           const isIdle = block.pid === 'Idle'
           const progress = Math.max(0, Math.min(1, (currentTime - block.start) / (block.end - block.start)))
@@ -72,31 +121,43 @@ export default function GanttChart({ gantt, results, currentTime }) {
                 '--progress': `${progress * 100}%`,
                 ...(isIdle ? {} : { '--accent': processColor(block.pid) }),
               }}
-              title={`${name}: ${block.start} to ${block.end}`}
             >
-              <span className="gantt-label">{name}</span>
-              {[...arrivals.entries()].map(([time, processes]) => {
-                const arrivedNames = processes.map((process) => `P${process.pid}`).join(', ')
-                const markerClasses = [
-                  'gantt-arrival-marker',
-                  time <= currentTime && 'gantt-arrival-reached',
-                ]
-                  .filter(Boolean)
-                  .join(' ')
-                return (
-                  <span
-                    key={time}
-                    className={markerClasses}
-                    style={{ left: `${((time - block.start) / (block.end - block.start)) * 100}%` }}
-                    aria-label={`${arrivedNames} arrive at ${time}`}
-                  >
-                    <span className="gantt-arrival-label" title={`T=${time}`}>
-                      {arrivedNames}
+              <span className="gantt-label" title={`${name}: ${block.start} to ${block.end}`}>
+                {name}
+              </span>
+              {[...arrivals.entries()]
+                .sort(([a], [b]) => a - b)
+                .map(([time, processes]) => {
+                  const arrivedNames = processes.map((process) => `P${process.pid}`).join(', ')
+                  const lane = arrivalLanes[time] ?? 0
+                  const markerClasses = [
+                    'gantt-arrival-marker',
+                    time <= currentTime && 'gantt-arrival-reached',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                  return (
+                    <span
+                      key={time}
+                      data-arrival-time={time}
+                      className={markerClasses}
+                      style={{
+                        left: `${((time - block.start) / (block.end - block.start)) * 100}%`,
+                        top: `${-34 - lane * ARRIVAL_LANE_SPACING}px`,
+                      }}
+                      aria-label={`${arrivedNames} arrive at ${time}`}
+                    >
+                      <span className="gantt-arrival-label" title={`T=${time}`}>
+                        {arrivedNames}
+                      </span>
+                      <span
+                        className="gantt-arrival-tick"
+                        style={{ height: `${12 + lane * ARRIVAL_LANE_SPACING}px` }}
+                        aria-hidden="true"
+                      />
                     </span>
-                    <span className="gantt-arrival-tick" aria-hidden="true" />
-                  </span>
-                )
-              })}
+                  )
+                })}
               <span className="gantt-time gantt-time-start">{block.start}</span>
               {index === gantt.length - 1 && <span className="gantt-time gantt-time-end">{block.end}</span>}
             </div>

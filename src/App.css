@@ -507,21 +507,22 @@ h1 {
 
 .gantt-arrival-marker {
   position: absolute;
-  z-index: 2;
+  width: 0;
   top: -34px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transform: translateX(-50%);
   white-space: nowrap;
+}
+
+.gantt-arrival-marker:not(.gantt-arrival-reached) .gantt-arrival-label,
+.gantt-arrival-marker:not(.gantt-arrival-reached) .gantt-arrival-tick {
   opacity: 0.4;
 }
 
-.gantt-arrival-reached {
-  opacity: 1;
-}
-
 .gantt-arrival-label {
+  position: relative;
+  z-index: 2;
   padding: 2px 6px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
@@ -534,6 +535,8 @@ h1 {
 }
 
 .gantt-arrival-tick {
+  position: relative;
+  z-index: 1;
   width: 2px;
   height: 12px;
   border-left: 2px dashed var(--muted);
