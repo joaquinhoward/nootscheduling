@@ -184,7 +184,12 @@ export default function App() {
                 <p className="status" aria-live="polite">
                   {describeStep(output.gantt, output.results, step)}
                 </p>
-                <GanttChart gantt={output.gantt} step={step} />
+                <GanttChart
+                  gantt={output.gantt}
+                  results={output.results}
+                  step={step}
+                  currentTime={timeAtStep(output.gantt, step)}
+                />
                 <PlaybackBar
                   step={step}
                   total={total}

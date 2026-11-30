@@ -8,7 +8,7 @@ const EDGE_GAP = 24
  * number or "Idle". Block widths are proportional to their duration. Blocks at
  * or after `step` are not reached yet and show as dashed outlines.
  */
-export default function GanttChart({ gantt, step }) {
+export default function GanttChart({ gantt, results, step, currentTime }) {
   const scrollRef = useRef(null)
 
   // Keep the current block in view when the chart is wider than its card.
@@ -40,6 +40,15 @@ export default function GanttChart({ gantt, step }) {
           const reached = index < step
           const isCurrent = index === step - 1
           const name = isIdle ? 'Idle' : `P${block.pid}`
+          const arrivals = new Map()
+          for (const result of results) {
+            if (!Number.isFinite(result.arrival)) continue
+            const atStart = index === 0 && result.arrival === block.start
+            if (!atStart && (result.arrival <= block.start || result.arrival > block.end)) continue
+            const processes = arrivals.get(result.arrival) ?? []
+            processes.push(result)
+            arrivals.set(result.arrival, processes)
+          }
           const classes = [
             'gantt-block',
             isIdle && 'gantt-idle',
@@ -62,6 +71,28 @@ export default function GanttChart({ gantt, step }) {
               title={`${name}: ${block.start} to ${block.end}`}
             >
               <span className="gantt-label">{name}</span>
+              {[...arrivals.entries()].map(([time, processes]) => {
+                const arrivedNames = processes.map((process) => `P${process.pid}`).join(', ')
+                const markerClasses = [
+                  'gantt-arrival-marker',
+                  time <= currentTime && 'gantt-arrival-reached',
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+                return (
+                  <span
+                    key={time}
+                    className={markerClasses}
+                    style={{ left: `${((time - block.start) / (block.end - block.start)) * 100}%` }}
+                    aria-label={`${arrivedNames} arrive at ${time}`}
+                  >
+                    <span className="gantt-arrival-label" title={`T=${time}`}>
+                      {arrivedNames}
+                    </span>
+                    <span className="gantt-arrival-tick" aria-hidden="true" />
+                  </span>
+                )
+              })}
               <span className="gantt-time gantt-time-start">{block.start}</span>
               {index === gantt.length - 1 && <span className="gantt-time gantt-time-end">{block.end}</span>}
             </div>
