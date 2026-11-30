@@ -4,6 +4,8 @@ import { EXAMPLES } from '../data/examples.js'
 const ALGORITHM_OPTIONS = [
   { id: 'fcfs', label: 'FCFS' },
   { id: 'rr', label: 'Round Robin' },
+  { id: 'sjf', label: 'SJF' },
+  { id: 'priority', label: 'Priority' },
 ]
 
 function FieldErrors({ id, messages }) {
@@ -17,7 +19,7 @@ function FieldErrors({ id, messages }) {
   )
 }
 
-function ListField({ id, label, value, onChange, placeholder, errors }) {
+function ListField({ id, label, value, onChange, placeholder, errors, hint = 'Separate values with spaces or commas.' }) {
   const count = splitList(value).length
   const invalid = errors.length > 0
   return (
@@ -41,7 +43,7 @@ function ListField({ id, label, value, onChange, placeholder, errors }) {
         <FieldErrors id={`${id}-errors`} messages={errors} />
       ) : (
         <p className="hint" id={`${id}-hint`}>
-          Separate values with spaces or commas.
+          {hint}
         </p>
       )}
     </div>
@@ -53,11 +55,13 @@ export default function ControlsCard({
   quantum,
   arrival,
   burst,
+  priority,
   errors,
   onAlgorithm,
   onQuantum,
   onArrival,
   onBurst,
+  onPriority,
   onRun,
   onRandom,
   onExample,
@@ -103,6 +107,18 @@ export default function ControlsCard({
         placeholder="e.g. 5 3 1 2"
         errors={errors.burst}
       />
+
+      {algorithm === 'priority' && (
+        <ListField
+          id="priority"
+          label="Priorities"
+          value={priority}
+          onChange={onPriority}
+          placeholder="e.g. 2 1 3 2"
+          errors={errors.priority}
+          hint="Lower number = higher priority. Separate values with spaces or commas."
+        />
+      )}
 
       {algorithm === 'rr' && (
         <div className="field">

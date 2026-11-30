@@ -75,7 +75,7 @@ export function splitList(text) {
     .filter(Boolean)
 }
 
-const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+const plural = (count, word, many = `${word}s`) => `${count} ${count === 1 ? word : many}`
 
 /**
  * Turns "Arrival times" and "Burst times" lists into processes. Value i of each
@@ -122,4 +122,32 @@ export function validateLists(arrivalText, burstText) {
 
   const processes = arrivalValues.map((arrival, i) => ({ pid: i + 1, arrival, burst: burstValues[i] }))
   return { processes, errors }
+}
+
+/**
+ * Checks a "Priorities" list for Priority Scheduling. It must have one whole
+ * number >= 0 per process (a lower number means a higher priority).
+ *
+ * @param {string} priorityText
+ * @param {number} count how many processes the arrival and burst lists hold
+ * @returns {{ priorities: number[] | null, errors: string[] }}
+ */
+export function validatePriorities(priorityText, count) {
+  const raw = splitList(priorityText)
+  const errors = []
+
+  if (raw.length === 0) {
+    errors.push('Enter a priority for each process.')
+  } else if (raw.length !== count) {
+    errors.push(`You entered ${plural(raw.length, 'priority', 'priorities')} for ${plural(count, 'process', 'processes')}.`)
+  }
+
+  const values = raw.map((text, i) => {
+    const label = `Priority #${i + 1}`
+    const { value, error } = checkField(text, label, 0, `${label} cannot be negative.`)
+    if (error) errors.push(error)
+    return value
+  })
+
+  return errors.length > 0 ? { priorities: null, errors } : { priorities: values, errors }
 }

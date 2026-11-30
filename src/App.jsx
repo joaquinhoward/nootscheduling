@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { fcfs } from './algorithms/fcfs.js'
 import { roundRobin } from './algorithms/roundRobin.js'
-import { validateLists, validateQuantum } from './algorithms/validation.js'
-import { randomProcesses } from './data/randomProcesses.js'
+import { sjf } from './algorithms/sjf.js'
+import { priorityScheduling } from './algorithms/priority.js'
+import { splitList, validateLists, validatePriorities, validateQuantum } from './algorithms/validation.js'
+import { randomPriorities, randomProcesses } from './data/randomProcesses.js'
 import { EXAMPLES } from './data/examples.js'
 import { describeStep, timeAtStep } from './playback.js'
 import ControlsCard from './components/ControlsCard.jsx'
@@ -14,18 +16,34 @@ import ResultsTable from './components/ResultsTable.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import './App.css'
 
-// Test page for FCFS and Round Robin. The shared UI may replace it.
+// Test page for FCFS, Round Robin, SJF and Priority Scheduling. The shared UI may replace it.
 
 const DEFAULT_QUANTUM = '2'
 const STEP_MS = 700
-const NO_ERRORS = { arrival: [], burst: [], general: [], quantum: null }
-const ALGORITHM_NAMES = { fcfs: 'First-Come, First-Served', rr: 'Round Robin' }
+const NO_ERRORS = { arrival: [], burst: [], priority: [], general: [], quantum: null }
+const ALGORITHM_NAMES = {
+  fcfs: 'First-Come, First-Served',
+  rr: 'Round Robin',
+  sjf: 'Shortest Job First',
+  priority: 'Priority Scheduling',
+}
+
+// Runs the chosen algorithm on already-validated input.
+function runAlgorithm(algorithm, processes, quantum, priorities) {
+  if (algorithm === 'rr') return roundRobin(processes, quantum)
+  if (algorithm === 'sjf') return sjf(processes)
+  if (algorithm === 'priority') {
+    return priorityScheduling(processes.map((p, i) => ({ ...p, priority: priorities[i] })))
+  }
+  return fcfs(processes)
+}
 
 export default function App() {
   const [algorithm, setAlgorithm] = useState('fcfs')
   const [quantum, setQuantum] = useState(DEFAULT_QUANTUM)
   const [arrival, setArrival] = useState('')
   const [burst, setBurst] = useState('')
+  const [priority, setPriority] = useState('')
   const [errors, setErrors] = useState(NO_ERRORS)
   const [output, setOutput] = useState(null)
   const [step, setStep] = useState(0)
@@ -46,15 +64,19 @@ export default function App() {
   const simulate = (values) => {
     const { processes, errors: listErrors } = validateLists(values.arrival, values.burst)
     const checked = values.algorithm === 'rr' ? validateQuantum(values.quantum) : { quantum: null, error: null }
+    const ranked =
+      values.algorithm === 'priority'
+        ? validatePriorities(values.priority, processes ? processes.length : splitList(values.arrival).length)
+        : { priorities: null, errors: [] }
     setPlaying(false)
 
-    if (!processes || checked.error) {
-      setErrors({ ...listErrors, quantum: checked.error })
+    if (!processes || checked.error || ranked.errors.length > 0) {
+      setErrors({ ...listErrors, priority: ranked.errors, quantum: checked.error })
       setOutput(null)
       return
     }
 
-    const result = values.algorithm === 'rr' ? roundRobin(processes, checked.quantum) : fcfs(processes)
+    const result = runAlgorithm(values.algorithm, processes, checked.quantum, ranked.priorities)
     setErrors(NO_ERRORS)
     setOutput({ algorithm: values.algorithm, quantum: checked.quantum, ...result })
     setStep(result.gantt.length)
@@ -73,16 +95,21 @@ export default function App() {
     setQuantum(values.quantum)
     setArrival(values.arrival)
     setBurst(values.burst)
-    simulate(values)
+    setPriority(values.priority ?? '')
+    simulate({ priority: '', ...values })
   }
 
-  const runRandom = () => fill({ algorithm, quantum, ...randomProcesses() })
+  const runRandom = () => {
+    const lists = randomProcesses()
+    fill({ algorithm, quantum, ...lists, priority: randomPriorities(splitList(lists.arrival).length) })
+  }
 
   const reset = () => {
     setAlgorithm('fcfs')
     setQuantum(DEFAULT_QUANTUM)
     setArrival('')
     setBurst('')
+    setPriority('')
     setErrors(NO_ERRORS)
     setOutput(null)
     setPlaying(false)
@@ -118,6 +145,7 @@ export default function App() {
             quantum={quantum}
             arrival={arrival}
             burst={burst}
+            priority={priority}
             errors={errors}
             onAlgorithm={(id) => {
               // Clicking the algorithm that is already selected keeps the results.
@@ -126,7 +154,8 @@ export default function App() {
             onQuantum={edit(setQuantum)}
             onArrival={edit(setArrival)}
             onBurst={edit(setBurst)}
-            onRun={() => simulate({ algorithm, quantum, arrival, burst })}
+            onPriority={edit(setPriority)}
+            onRun={() => simulate({ algorithm, quantum, arrival, burst, priority })}
             onRandom={runRandom}
             onExample={fill}
             onReset={reset}

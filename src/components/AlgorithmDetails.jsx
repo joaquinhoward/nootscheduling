@@ -22,6 +22,27 @@ const DETAILS = {
       ['Ties', 'Same arrival time: lower process number first'],
     ],
   },
+  sjf: {
+    title: 'Shortest Job First',
+    summary:
+      'When the CPU is free, the process with the shortest burst time among those that have arrived runs to completion.',
+    facts: [
+      ['Type', 'Non-preemptive'],
+      ['Ties', 'Same burst time: earlier arrival first, then lower process number'],
+      ['Idle', 'The CPU waits when no process has arrived yet'],
+    ],
+  },
+  priority: {
+    title: 'Priority Scheduling',
+    summary:
+      'When the CPU is free, the process with the highest priority among those that have arrived runs to completion.',
+    facts: [
+      ['Type', 'Non-preemptive'],
+      ['Priority', 'Lower number = higher priority'],
+      ['Ties', 'Same priority: earlier arrival first, then lower process number'],
+      ['Idle', 'The CPU waits when no process has arrived yet'],
+    ],
+  },
 }
 
 export default function AlgorithmDetails({ algorithm }) {

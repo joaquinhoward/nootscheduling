@@ -16,3 +16,14 @@ export function randomProcesses(random = Math.random) {
   }
   return { arrival: arrivals.join(' '), burst: bursts.join(' ') }
 }
+
+/**
+ * Generates `count` random priorities from 1 to 5 as a space-separated list.
+ *
+ * @param {number} count
+ * @param {() => number} random returns a number in [0, 1); injectable for tests
+ * @returns {string}
+ */
+export function randomPriorities(count, random = Math.random) {
+  return Array.from({ length: count }, () => 1 + Math.floor(random() * 5)).join(' ')
+}

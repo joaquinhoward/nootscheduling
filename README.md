@@ -19,6 +19,8 @@ npm run build   # production build in dist/
 |-----------|------|--------|
 | First-Come, First-Served (FCFS) | `src/algorithms/fcfs.js` | Done |
 | Round Robin (RR) — bonus | `src/algorithms/roundRobin.js` | Done |
+| Shortest Job First (SJF) | `src/algorithms/sjf.js` | Done |
+| Priority Scheduling | `src/algorithms/priority.js` | Done |
 
 ### FCFS
 
@@ -34,6 +36,20 @@ each process runs for the quantum or its remaining time, whichever is shorter.
 **before** the preempted process, which then goes to the back. Processes arriving at the same time join in lower
 process number order. When the queue is empty, the CPU is Idle until the next arrival. Each slice is its own block in
 the Gantt chart, even when the same process runs again right away.
+
+### SJF
+
+Non-preemptive. Whenever the CPU is free, the arrived process with the **shortest burst time** runs to completion.
+Ties on burst time go to the earlier arrival, then to the lower process number. When no process has arrived, the CPU
+is **Idle** until the next arrival. (The preemptive version, SRTF, is a separate algorithm.)
+
+### Priority Scheduling
+
+Non-preemptive. Each process also has a priority, a whole number of at least 0, where a **lower number means a higher
+priority**. Whenever the CPU is free, the arrived process with the highest priority runs to completion. Ties on
+priority go to the earlier arrival, then to the lower process number. When no process has arrived, the CPU is Idle
+until the next arrival. Its `results` rows also carry `priority`, so the results table shows a Priority column.
+(Preemptive Priority is a separate algorithm.)
 
 ## Adding an algorithm
 
@@ -64,18 +80,20 @@ export function myAlgorithm(processes) {
 ```
 
 Input validation (1–10 processes, Arrival Time ≥ 0, Burst Time ≥ 1, Time Quantum ≥ 1, whole numbers, every value at
-most 1000 so huge inputs cannot freeze the page) is in `src/algorithms/validation.js`.
+most 1000 so huge inputs cannot freeze the page) is in `src/algorithms/validation.js`. `validatePriorities` checks the
+Priorities list (one whole number ≥ 0 per process).
 
 Formulas: Turnaround = Completion − Arrival, Waiting = Turnaround − Burst, Response = First start − Arrival.
 
 ## Test page
 
-`src/App.jsx` is the test page for FCFS and Round Robin:
+`src/App.jsx` is the test page for FCFS, Round Robin, SJF and Priority Scheduling:
 
 - **Arrival times** and **Burst times** are typed as lists, e.g. `0 2 4 6` and `5 3 1 2` (spaces or commas).
-  Value *i* of each list becomes process P*i*. Press Enter in any field to run.
+  Value *i* of each list becomes process P*i*. Priority Scheduling adds a **Priorities** list in the same format.
+  Press Enter in any field to run.
 - **Random** fills in 3–6 random processes and runs them. **Load an example** runs a ready-made set (lecture
-  examples, an idle gap, arrivals during a quantum).
+  examples, an idle gap, arrivals during a quantum, SJF with staggered arrivals, Priority with all arrivals at 0).
 - Errors appear under the field they belong to.
 - After a run, **Play**, **Prev**, **Next** and the slider step through the Gantt chart one block at a time. The
   results table fills in as each process finishes, and the averages appear at the last step.

@@ -3,9 +3,11 @@ import { processColor } from '../colors.js'
 /**
  * Per-process results. Processes that have not finished by `time` show "—",
  * so the table fills in as playback moves. Averages show once `complete`.
+ * A Priority column appears when the results carry priorities.
  */
 export default function ResultsTable({ results, averages, time, complete }) {
   const dash = <span className="muted">—</span>
+  const showPriority = results.some((r) => r.priority !== undefined)
   return (
     <div className="table-scroll">
       <table className="results">
@@ -14,6 +16,7 @@ export default function ResultsTable({ results, averages, time, complete }) {
             <th scope="col">Process</th>
             <th scope="col">Arrival</th>
             <th scope="col">Burst</th>
+            {showPriority && <th scope="col">Priority</th>}
             <th scope="col">Completion</th>
             <th scope="col">Turnaround</th>
             <th scope="col">Waiting</th>
@@ -30,6 +33,7 @@ export default function ResultsTable({ results, averages, time, complete }) {
                 </th>
                 <td>{r.arrival}</td>
                 <td>{r.burst}</td>
+                {showPriority && <td>{r.priority}</td>}
                 <td>{done ? r.completion : dash}</td>
                 <td>{done ? r.turnaround : dash}</td>
                 <td>{done ? r.waiting : dash}</td>
@@ -40,7 +44,7 @@ export default function ResultsTable({ results, averages, time, complete }) {
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row" colSpan={4}>
+            <th scope="row" colSpan={showPriority ? 5 : 4}>
               Average
             </th>
             <td>{complete ? averages.turnaround.toFixed(2) : dash}</td>

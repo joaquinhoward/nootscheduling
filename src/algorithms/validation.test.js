@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { splitList, validateLists, validateProcesses, validateQuantum } from './validation.js'
+import { splitList, validateLists, validatePriorities, validateProcesses, validateQuantum } from './validation.js'
 
 describe('validateProcesses', () => {
   it('parses valid rows, trimming spaces', () => {
@@ -129,5 +129,30 @@ describe('validateLists', () => {
   it('rejects more than 10 processes', () => {
     const eleven = Array(11).fill('1').join(' ')
     expect(validateLists(eleven, eleven).errors.general).toEqual(['Enter between 1 and 10 processes.'])
+  })
+})
+
+describe('validatePriorities', () => {
+  it('parses one priority per process', () => {
+    expect(validatePriorities('3, 1 2', 3)).toEqual({ priorities: [3, 1, 2], errors: [] })
+    expect(validatePriorities('0', 1)).toEqual({ priorities: [0], errors: [] })
+  })
+
+  it('requires a priority list', () => {
+    expect(validatePriorities(' ', 2)).toEqual({ priorities: null, errors: ['Enter a priority for each process.'] })
+  })
+
+  it('needs as many priorities as processes', () => {
+    expect(validatePriorities('1 2', 3).errors).toEqual(['You entered 2 priorities for 3 processes.'])
+    expect(validatePriorities('1 2', 1).errors).toEqual(['You entered 2 priorities for 1 process.'])
+    expect(validatePriorities('1', 2).errors).toEqual(['You entered 1 priority for 2 processes.'])
+  })
+
+  it('reports each bad value with its position', () => {
+    expect(validatePriorities('-1 x 1001', 3).errors).toEqual([
+      'Priority #1 cannot be negative.',
+      'Priority #2 must be a whole number.',
+      'Priority #3 must be at most 1000.',
+    ])
   })
 })
