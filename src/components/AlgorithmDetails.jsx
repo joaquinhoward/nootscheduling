@@ -52,6 +52,16 @@ const DETAILS = {
       ['Idle', 'The CPU waits when no process has arrived yet'],
     ],
   },
+  mlq: {
+    title: 'Multilevel Queue Scheduling',
+    summary: 'Processes stay in their assigned queue. A higher-priority queue can interrupt a lower-priority queue.',
+    facts: [
+      ['Queue 1', 'Round Robin (highest priority)'],
+      ['Queue 2', 'First-Come, First-Served'],
+      ['Queue 3', 'Shortest Job First'],
+      ['Resumption', 'Interrupted processes keep their turn and resume when higher queues are empty'],
+    ],
+  },
   hrnn: {
     title: 'Highest Response Ratio Next',
     summary:

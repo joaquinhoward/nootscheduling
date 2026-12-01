@@ -22,6 +22,7 @@ npm run build   # production build in dist/
 | Shortest Job First (SJF) | `src/algorithms/sjf.js` | Done |
 | Shortest Remaining Time First (SRTF) | `src/algorithms/srtf.js` | Done |
 | Longest Remaining Time First (LRTF) | `src/algorithms/lrtf.js` | Done |
+| Multilevel Queue Scheduling (MLQ) | `src/algorithms/mlq.js` | Done |
 | Highest Response Ratio Next (HRNN) | `src/algorithms/hrnn.js` | Done |
 | Priority Scheduling | `src/algorithms/priority.js` | Done |
 | Preemptive Priority — bonus | `src/algorithms/preemptivePriority.js` | Done |
@@ -59,6 +60,28 @@ Preemptive. The process with the **longest remaining time** among those that hav
 remaining time decreases, a newly arrived or waiting ready process can overtake it; ties go to the earlier arrival, then
 the lower process number.
 
+### MLQ
+
+Processes stay in one queue. Q1 uses Round Robin with a configurable quantum, Q2 uses FCFS, and Q3 uses SJF.
+Higher queues immediately preempt lower queues. An interrupted FCFS or SJF process keeps its turn and resumes
+when higher queues are empty. The queue policies follow the [GeeksforGeeks MLQ example](https://www.geeksforgeeks.org/operating-systems/multilevel-queue-mlq-cpu-scheduling/).
+
+Load **MLQ with fixed queue priorities**, or enter arrivals `0 1 2 4 3`, bursts `6 4 3 1 1`, queues
+`3 2 1 1 3`, and quantum `2`.
+
+| Interval | Process | Decision |
+|----------|---------|----------|
+| 0–1 | P1 (Q3) | Only ready job |
+| 1–2 | P2 (Q2) | Q2 interrupts Q3 |
+| 2–4 | P3 (Q1) | Q1 interrupts Q2 |
+| 4–5 | P4 (Q1) | Arrival at quantum expiry goes ahead of requeued P3 |
+| 5–6 | P3 (Q1) | Finishes its remaining unit |
+| 6–9 | P2 (Q2) | Resumes its interrupted turn |
+| 9–14 | P1 (Q3) | Resumes its interrupted turn |
+| 14–15 | P5 (Q3) | Finishes the schedule |
+
+Check for average turnaround **7.80**, waiting **4.80**, and response **2.20**. Use Play or Next to see
+the interruptions, quantum expiry, and resumptions.
 ### HRNN
 
 Non-preemptive. Whenever the CPU is free, calculate `(waiting + burst) / burst` for each ready process, where
@@ -110,7 +133,7 @@ Every algorithm takes processes and returns the same result shape, so the UI can
   gantt:    [{ pid: 1, start: 0, end: 2 }, { pid: 'Idle', start: 2, end: 4 }, ...],
   results:  [{ pid, arrival, burst, completion, turnaround, waiting, response }, ...], // sorted by pid
   averages: { turnaround, waiting, response }, // rounded to 2 decimals
-  events:   [...] // optional scheduling narration events for HRNN and Preemptive Priority
+  events:   [...] // optional narration events for MLQ, HRNN, and Preemptive Priority
 }
 ```
 
@@ -134,13 +157,13 @@ Formulas: Turnaround = Completion − Arrival, Waiting = Turnaround − Burst, R
 
 ## Simulator
 
-`src/App.jsx` is the simulator page for FCFS, Round Robin, SJF, SRTF, LRTF, HRNN, Priority Scheduling, and Preemptive Priority:
+`src/App.jsx` is the simulator page for FCFS, Round Robin, SJF, SRTF, LRTF, MLQ, HRNN, Priority Scheduling, and Preemptive Priority:
 
 - **Arrival times** and **Burst times** are typed as lists, e.g. `0 2 4 6` and `5 3 1 2` (spaces or commas).
   Value *i* of each list becomes process P*i*. Both Priority algorithms add a **Priorities** list; Preemptive Priority
-  also adds an **Aging interval**. Press Enter in any field to run.
+  also adds an **Aging interval**. MLQ adds a **Queues** list and a Q1 time quantum. Press Enter in any field to run.
 - **Random** fills in 3–6 random processes and runs them. **Load an example** runs a ready-made set (lecture
-  examples, an idle gap, arrivals during a quantum, SJF/SRTF/HRNN with staggered arrivals, classic Priority, and
+  examples, an idle gap, arrivals during a quantum, SJF/SRTF/HRNN with staggered arrivals, MLQ with fixed queue priorities, classic Priority, and
   Preemptive Priority examples).
 - Errors appear under the field they belong to.
 - After a run, **Play**, **Prev**, **Next** and the slider step through arrivals, scheduling boundaries, and (for

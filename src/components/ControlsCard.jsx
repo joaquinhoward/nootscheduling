@@ -7,6 +7,7 @@ const ALGORITHM_OPTIONS = [
   { id: 'sjf', label: 'SJF' },
   { id: 'srtf', label: 'SRTF' },
   { id: 'lrtf', label: 'LRTF' },
+  { id: 'mlq', label: 'MLQ' },
   { id: 'hrnn', label: 'HRNN' },
   { id: 'priority', label: 'Priority' },
   { id: 'priority-preemptive', label: 'Preemptive Priority' },
@@ -59,6 +60,8 @@ export default function ControlsCard({
   quantum,
   arrival,
   burst,
+  queues,
+  onQueues,
   priority,
   agingInterval,
   errors,
@@ -188,10 +191,22 @@ export default function ControlsCard({
         </div>
       )}
 
-      {algorithm === 'rr' && (
+      {algorithm === 'mlq' && (
+        <ListField
+          id="queues"
+          label="Queues"
+          value={queues}
+          onChange={onQueues}
+          placeholder="e.g. 3 2 1"
+          errors={errors.queues}
+          hint="Enter one queue per process: 1 = Round Robin, 2 = FCFS, 3 = SJF."
+        />
+      )}
+
+      {(algorithm === 'rr' || algorithm === 'mlq') && (
         <div className="field">
           <div className="field-label">
-            <label htmlFor="quantum">Time quantum</label>
+            <label htmlFor="quantum">{algorithm === 'mlq' ? 'Queue 1 time quantum' : 'Time quantum'}</label>
           </div>
           <input
             id="quantum"

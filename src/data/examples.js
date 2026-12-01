@@ -60,6 +60,15 @@ export const EXAMPLES = [
     burst: '5 3 4',
   },
   {
+    id: 'mlq-fixed-priority',
+    label: 'MLQ with fixed queue priorities',
+    algorithm: 'mlq',
+    quantum: '2',
+    arrival: '0 1 2 4 3',
+    burst: '6 4 3 1 1',
+    queues: '3 2 1 1 3',
+  },
+  {
     id: 'hrnn-waiting',
     label: 'HRNN with staggered arrivals',
     algorithm: 'hrnn',

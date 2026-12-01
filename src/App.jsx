@@ -3,6 +3,7 @@ import { fcfs } from './algorithms/fcfs.js'
 import { roundRobin } from './algorithms/roundRobin.js'
 import { sjf } from './algorithms/sjf.js'
 import { srtf } from './algorithms/srtf.js'
+import { mlq } from './algorithms/mlq.js'
 import { hrnn } from './algorithms/hrnn.js'
 import { lrtf } from './algorithms/lrtf.js'
 import { priorityScheduling } from './algorithms/priority.js'
@@ -13,6 +14,7 @@ import {
   validateLists,
   validatePriorities,
   validateQuantum,
+  validateQueues,
 } from './algorithms/validation.js'
 import { randomPriorities, randomProcesses } from './data/randomProcesses.js'
 import { EXAMPLES } from './data/examples.js'
@@ -31,7 +33,7 @@ import './App.css'
 const DEFAULT_QUANTUM = '2'
 const DEFAULT_AGING_INTERVAL = '5'
 const STEP_MS = 700
-const NO_ERRORS = { arrival: [], burst: [], priority: [], general: [], quantum: null, agingInterval: null }
+const NO_ERRORS = { arrival: [], burst: [], priority: [], queues: [], general: [], quantum: null, agingInterval: null }
 const ALGORITHM_NAMES = {
   fcfs: 'First-Come, First-Served',
   rr: 'Round Robin',
@@ -39,12 +41,14 @@ const ALGORITHM_NAMES = {
   srtf: 'Shortest Remaining Time First',
   hrnn: 'Highest Response Ratio Next',
   lrtf: 'Longest Remaining Time First',
+  mlq: 'Multilevel Queue Scheduling',
   priority: 'Priority Scheduling',
   'priority-preemptive': 'Preemptive Priority Scheduling',
 }
 
 // Runs the chosen algorithm on already-validated input.
 function runAlgorithm(algorithm, processes, quantum, priorities, agingInterval) {
+  if (algorithm === 'mlq') return mlq(processes, quantum)
   if (algorithm === 'rr') return roundRobin(processes, quantum)
   if (algorithm === 'sjf') return sjf(processes)
   if (algorithm === 'srtf') return srtf(processes)
@@ -63,6 +67,7 @@ export default function App() {
   const [quantum, setQuantum] = useState(DEFAULT_QUANTUM)
   const [arrival, setArrival] = useState('')
   const [burst, setBurst] = useState('')
+  const [queues, setQueues] = useState('')
   const [priority, setPriority] = useState('')
   const [agingInterval, setAgingInterval] = useState(DEFAULT_AGING_INTERVAL)
   const [errors, setErrors] = useState(NO_ERRORS)
@@ -84,7 +89,11 @@ export default function App() {
   // the same click that fills the fields.
   const simulate = (values) => {
     const { processes, errors: listErrors } = validateLists(values.arrival, values.burst)
-    const checked = values.algorithm === 'rr' ? validateQuantum(values.quantum) : { quantum: null, error: null }
+    const isMlq = values.algorithm === 'mlq'
+    const assignments = isMlq
+      ? validateQueues(values.queues, splitList(values.arrival).length)
+      : { queues: null, errors: [] }
+    const checked = (values.algorithm === 'rr' || isMlq) ? validateQuantum(values.quantum) : { quantum: null, error: null }
     const checkedAging =
       values.algorithm === 'priority-preemptive'
         ? validateAgingInterval(values.agingInterval)
@@ -96,10 +105,11 @@ export default function App() {
         : { priorities: null, errors: [] }
     setPlaying(false)
 
-    if (!processes || checked.error || checkedAging.error || ranked.errors.length > 0) {
+    if (!processes || assignments.errors.length || checked.error || checkedAging.error || ranked.errors.length > 0) {
       setErrors({
         ...listErrors,
         priority: ranked.errors,
+        queues: assignments.errors,
         quantum: checked.error,
         agingInterval: checkedAging.error,
       })
@@ -109,7 +119,7 @@ export default function App() {
 
     const result = runAlgorithm(
       values.algorithm,
-      processes,
+      isMlq ? processes.map((p, i) => ({ ...p, queue: assignments.queues[i] })) : processes,
       checked.quantum,
       ranked.priorities,
       checkedAging.interval,
@@ -132,6 +142,7 @@ export default function App() {
     setQuantum(values.quantum)
     setArrival(values.arrival)
     setBurst(values.burst)
+    setQueues(values.queues ?? '')
     setPriority(values.priority ?? '')
     setAgingInterval(values.agingInterval ?? DEFAULT_AGING_INTERVAL)
     simulate({ priority: '', agingInterval: DEFAULT_AGING_INTERVAL, ...values })
@@ -144,6 +155,9 @@ export default function App() {
       quantum,
       agingInterval,
       ...lists,
+      queues: algorithm === 'mlq'
+        ? Array.from({ length: splitList(lists.arrival).length }, () => 1 + Math.floor(Math.random() * 3)).join(' ')
+        : '',
       priority: randomPriorities(splitList(lists.arrival).length),
     })
   }
@@ -153,6 +167,7 @@ export default function App() {
     setQuantum(DEFAULT_QUANTUM)
     setArrival('')
     setBurst('')
+    setQueues('')
     setPriority('')
     setAgingInterval(DEFAULT_AGING_INTERVAL)
     setErrors(NO_ERRORS)
@@ -190,6 +205,8 @@ export default function App() {
             quantum={quantum}
             arrival={arrival}
             burst={burst}
+            queues={queues}
+            onQueues={edit(setQueues)}
             priority={priority}
             agingInterval={agingInterval}
             errors={errors}
@@ -202,7 +219,7 @@ export default function App() {
             onBurst={edit(setBurst)}
             onPriority={edit(setPriority)}
             onAgingInterval={edit(setAgingInterval)}
-            onRun={() => simulate({ algorithm, quantum, arrival, burst, priority, agingInterval })}
+            onRun={() => simulate({ algorithm, quantum, arrival, burst, priority, queues, agingInterval })}
             onRandom={runRandom}
             onExample={fill}
             onReset={reset}
@@ -222,7 +239,7 @@ export default function App() {
                   </h2>
                   <span className="chip">
                     {ALGORITHM_NAMES[output.algorithm]}
-                    {output.algorithm === 'rr' && ` · q = ${output.quantum}`}
+                    {output.quantum !== null && ` · q = ${output.quantum}`}
                   </span>
                 </div>
                 <p className="status" aria-live="polite">

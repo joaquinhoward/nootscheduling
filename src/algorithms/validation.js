@@ -160,3 +160,19 @@ export function validatePriorities(priorityText, count) {
 
   return errors.length > 0 ? { priorities: null, errors } : { priorities: values, errors }
 }
+
+export function validateQueues(text, count) {
+  const entries = splitList(text)
+  const errors = []
+  if (entries.length === 0) errors.push('Enter a queue for each process.')
+  else if (entries.length !== count) errors.push('Enter exactly one queue per process.')
+
+  const queues = entries.map((entry, index) => {
+    const { value } = parseWhole(entry)
+    if (value === undefined || value < 1 || value > 3) {
+      errors.push(`Queue #${index + 1} must be a whole number from 1 to 3.`)
+    }
+    return value
+  })
+  return { queues: errors.length ? null : queues, errors }
+}
