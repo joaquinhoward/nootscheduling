@@ -5,10 +5,11 @@ import { computeMetrics } from './metrics.js'
  *
  * The ready queue is FIFO. Each process runs for min(quantum, remaining time).
  *
- * Queue ordering on quantum expiration: processes that arrive at or before the
- * moment a slice ends join the queue BEFORE the preempted process, which then
- * goes to the tail. Processes arriving at the same time join in lower process
- * number order. When the queue is empty, the CPU is Idle until the next arrival.
+ * Queue ordering on quantum expiration (the rule used in class exams): the
+ * preempted process goes back to the queue FIRST, and processes that arrived
+ * during the slice, or at the moment it ends, join BEHIND it. Processes arriving
+ * at the same time join in lower process number order. When the queue is empty,
+ * the CPU is Idle until the next arrival.
  *
  * Each slice is its own Gantt block, even when the same process runs again.
  *
@@ -47,8 +48,8 @@ export function roundRobin(processes, quantum) {
     time += run
     remaining.set(p.pid, remaining.get(p.pid) - run)
 
-    admitArrivalsUpTo(time) // new arrivals first...
-    if (remaining.get(p.pid) > 0) queue.push(p) // ...then the preempted process
+    if (remaining.get(p.pid) > 0) queue.push(p) // the preempted process first...
+    admitArrivalsUpTo(time) // ...then the processes that arrived during the slice
   }
 
   return { gantt, ...computeMetrics(processes, gantt) }
