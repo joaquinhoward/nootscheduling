@@ -8,6 +8,7 @@ import { effectivePrioritiesAtTime } from '../playback.js'
  */
 export default function ResultsTable({ results, averages, time, complete, algorithm, events = [] }) {
   const dash = <span className="muted">—</span>
+  const showQueue = algorithm === 'mlq'
   const showPriority = results.some((r) => r.priority !== undefined)
   const showCurrentPriority = algorithm === 'priority-preemptive'
   const currentPriorities = showCurrentPriority ? effectivePrioritiesAtTime(results, events, time) : null
@@ -19,6 +20,7 @@ export default function ResultsTable({ results, averages, time, complete, algori
             <th scope="col">Process</th>
             <th scope="col">Arrival</th>
             <th scope="col">Burst</th>
+            {showQueue && <th scope="col">Queue</th>}
             {showPriority && <th scope="col">{showCurrentPriority ? 'Base priority' : 'Priority'}</th>}
             {showCurrentPriority && <th scope="col">Current priority</th>}
             <th scope="col">Completion</th>
@@ -37,6 +39,7 @@ export default function ResultsTable({ results, averages, time, complete, algori
                 </th>
                 <td>{r.arrival}</td>
                 <td>{r.burst}</td>
+                {showQueue && <td>Q{r.queue}</td>}
                 {showPriority && <td>{r.priority}</td>}
                 {showCurrentPriority && <td>{currentPriorities.get(r.pid) ?? dash}</td>}
                 <td>{done ? r.completion : dash}</td>
@@ -49,7 +52,7 @@ export default function ResultsTable({ results, averages, time, complete, algori
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row" colSpan={4 + Number(showPriority) + Number(showCurrentPriority)}>
+            <th scope="row" colSpan={4 + Number(showQueue) + Number(showPriority) + Number(showCurrentPriority)}>
               Average
             </th>
             <td>{complete ? averages.turnaround.toFixed(2) : dash}</td>
