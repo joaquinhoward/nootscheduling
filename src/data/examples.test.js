@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { EXAMPLES } from './examples.js'
-import { validateAgingInterval, validateLists, validatePriorities, validateQuantum } from '../algorithms/validation.js'
+import { validateAgingInterval, validateLists, validatePriorities, validateQuantum, validateQueues } from '../algorithms/validation.js'
 
 describe('EXAMPLES', () => {
   it('has the spec examples', () => {
@@ -12,6 +12,7 @@ describe('EXAMPLES', () => {
       'sjf-arrivals',
       'srtf-arrivals',
       'lrtf-arrivals',
+      'mlq-fixed-priority',
       'priority-classic',
       'priority-preemptive-exam-b7',
       'priority-aging',
@@ -24,6 +25,10 @@ describe('EXAMPLES', () => {
     if (example.algorithm === 'priority' || example.algorithm === 'priority-preemptive') {
       const count = validateLists(example.arrival, example.burst).processes.length
       expect(validatePriorities(example.priority, count).errors).toEqual([])
+    }
+    if (example.algorithm === 'mlq') {
+      const count = validateLists(example.arrival, example.burst).processes.length
+      expect(validateQueues(example.queues, count).errors).toEqual([])
     }
     if (example.algorithm === 'priority-preemptive') {
       expect(validateAgingInterval(example.agingInterval).error).toBeNull()

@@ -82,6 +82,16 @@ function describePriorityEvents(events, time) {
     .filter(Boolean)
 }
 
+function describeMlqEvents(events, time) {
+  return events.filter((event) => event.time === time).flatMap(({ type, pid, queue, higherQueue }) => {
+    if (type === 'mlq-preempt') return [`Q${higherQueue} preempts P${pid} (Q${queue}).`]
+    if (type === 'mlq-quantum') return [`P${pid}'s quantum expires and it returns to the back of Q${queue}.`]
+    if (type === 'mlq-resume') return [`P${pid} resumes in Q${queue}.`]
+    if (type === 'mlq-dispatch') return [`Q${queue} selects P${pid}.`]
+    return []
+  })
+}
+
 function remainingAtTime(gantt, results, pid, time) {
   const process = results.find((result) => result.pid === pid)
   if (!process) return 0
@@ -160,6 +170,7 @@ export function describeStep(gantt, results, step, algorithm, events = []) {
 
   if (step === 1) {
     parts.push(...describeArrivals(results, start, algorithm))
+    if (algorithm === 'mlq') parts.push(...describeMlqEvents(events, start))
     if (algorithm === 'priority-preemptive') parts.push(...describePriorityEvents(events, start))
   }
 
@@ -189,6 +200,8 @@ export function describeStep(gantt, results, step, algorithm, events = []) {
     parts.push(...describeArrivals(results, end, algorithm))
     if (algorithm === 'priority-preemptive') parts.push(...describePriorityEvents(events, end))
   }
+
+  if (algorithm === 'mlq') parts.push(...describeMlqEvents(events, end))
 
   return `${prefix}${parts.join(' ')}`
 }
