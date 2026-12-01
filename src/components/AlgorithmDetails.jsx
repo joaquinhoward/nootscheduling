@@ -17,7 +17,7 @@ const DETAILS = {
       ['Type', 'Preemptive'],
       [
         'Queue rule',
-        'The preempted process goes back to the queue first; processes that arrived during the quantum join behind it',
+        'Processes that arrive during a quantum join the queue before the preempted process; a process arriving exactly when the quantum ends joins behind it',
       ],
       ['Ties', 'Same arrival time: lower process number first'],
     ],

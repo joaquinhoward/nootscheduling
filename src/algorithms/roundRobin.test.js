@@ -36,7 +36,9 @@ describe('roundRobin', () => {
     ])
   })
 
-  it('queues processes that arrived during the slice behind the preempted one', () => {
+  it('queues arrivals during the slice ahead of the preempted process, and arrivals at slice end behind it', () => {
+    // P2 arrives at 1 (during P1's 0–2 slice): goes ahead of P1.
+    // P3 arrives at 2 (exactly when the slice ends): goes behind P1.
     const { gantt, results, averages } = roundRobin(
       [
         { pid: 3, arrival: 2, burst: 1 },
@@ -47,18 +49,47 @@ describe('roundRobin', () => {
     )
     expect(gantt).toEqual([
       { pid: 1, start: 0, end: 2 },
-      { pid: 1, start: 2, end: 4 },
-      { pid: 2, start: 4, end: 6 },
+      { pid: 2, start: 2, end: 4 },
+      { pid: 1, start: 4, end: 6 },
       { pid: 3, start: 6, end: 7 },
-      { pid: 1, start: 7, end: 8 },
-      { pid: 2, start: 8, end: 9 },
+      { pid: 2, start: 7, end: 8 },
+      { pid: 1, start: 8, end: 9 },
     ])
     expect(results.map((r) => [r.pid, r.completion, r.waiting, r.response])).toEqual([
-      [1, 8, 3, 0],
-      [2, 9, 5, 3],
+      [1, 9, 4, 0],
+      [2, 8, 4, 1],
       [3, 7, 4, 4],
     ])
-    expect(averages).toEqual({ turnaround: 7, waiting: 4, response: 2.33 })
+    expect(averages).toEqual({ turnaround: 7, waiting: 4, response: 1.67 })
+  })
+
+  it('runs a process that arrived mid-slice before requeueing the preempted one (q = 3)', () => {
+    // P1 arrives at 2, during P4's 0–3 slice, so P1 runs second, not P4.
+    const arrival = [2, 9, 11, 0, 6]
+    const burst = [8, 3, 16, 13, 6]
+    const { gantt } = roundRobin(
+      arrival.map((a, i) => ({ pid: i + 1, arrival: a, burst: burst[i] })),
+      3,
+    )
+    expect(gantt.map((b) => [b.pid, b.start, b.end])).toEqual([
+      [4, 0, 3],
+      [1, 3, 6],
+      [4, 6, 9],
+      [1, 9, 12],
+      [5, 12, 15],
+      [4, 15, 18],
+      [2, 18, 21],
+      [3, 21, 24],
+      [1, 24, 26],
+      [5, 26, 29],
+      [4, 29, 32],
+      [3, 32, 35],
+      [4, 35, 36],
+      [3, 36, 39],
+      [3, 39, 42],
+      [3, 42, 45],
+      [3, 45, 46],
+    ])
   })
 
   it('matches the lecture example where every process arrives at 0 (q = 4)', () => {

@@ -37,9 +37,9 @@ process number goes first. When no process has arrived yet, the CPU is **Idle** 
 Preemptive, with a user-set time quantum (a whole number of at least 1). The ready queue is first-in, first-out, and
 each process runs for the quantum or its remaining time, whichever is shorter.
 
-**Queue ordering on quantum expiration:** the preempted process goes back to the queue **first**, and processes that
-arrived during the slice (or at the moment it ends) join **behind** it. Processes arriving at the same time join in
-lower process number order. When the queue is empty, the CPU is Idle until the next arrival. Each slice is its own block in
+**Queue ordering on quantum expiration:** processes that arrived **during** the slice join the queue first, then the
+preempted process goes to the back, and a process arriving at the **exact moment** the slice ends joins behind it.
+Processes arriving at the same time join in lower process number order. When the queue is empty, the CPU is Idle until the next arrival. Each slice is its own block in
 the Gantt chart, even when the same process runs again right away.
 
 ### SJF
