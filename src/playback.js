@@ -92,6 +92,15 @@ function describeMlqEvents(events, time) {
   })
 }
 
+function describeMlfqEvents(events, time) {
+  return events.filter((event) => event.time === time).flatMap(({ type, pid, queue, from, to }) => {
+    if (type === 'mlfq-dispatch') return [`Q${queue} selects P${pid}.`]
+    if (type === 'mlfq-demote') return [`P${pid} used its whole quantum and is demoted from Q${from} to Q${to}.`]
+    if (type === 'mlfq-preempt') return [`A new arrival in Q1 preempts P${pid}, which returns to the front of Q${queue}.`]
+    return []
+  })
+}
+
 function describeHrnnDispatch(events, time) {
   const dispatch = events.find((event) => event.type === 'hrnn-dispatch' && event.time === time)
   if (!dispatch) return []
@@ -180,6 +189,7 @@ export function describeStep(gantt, results, step, algorithm, events = []) {
   if (step === 1) {
     parts.push(...describeArrivals(results, start, algorithm))
     if (algorithm === 'mlq') parts.push(...describeMlqEvents(events, start))
+    if (algorithm === 'mlfq') parts.push(...describeMlfqEvents(events, start))
     if (algorithm === 'hrnn') parts.push(...describeHrnnDispatch(events, start))
     if (algorithm === 'priority-preemptive') parts.push(...describePriorityEvents(events, start))
   }
@@ -212,6 +222,7 @@ export function describeStep(gantt, results, step, algorithm, events = []) {
   }
 
   if (algorithm === 'mlq') parts.push(...describeMlqEvents(events, end))
+  if (algorithm === 'mlfq') parts.push(...describeMlfqEvents(events, end))
   if (algorithm === 'hrnn') parts.push(...describeHrnnDispatch(events, end))
 
   return `${prefix}${parts.join(' ')}`

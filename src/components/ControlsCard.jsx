@@ -7,7 +7,9 @@ const ALGORITHM_OPTIONS = [
   { id: 'sjf', label: 'SJF' },
   { id: 'srtf', label: 'SRTF' },
   { id: 'lrtf', label: 'LRTF' },
+  { id: 'ljf', label: 'LJF' },
   { id: 'mlq', label: 'MLQ' },
+  { id: 'mlfq', label: 'MLFQ' },
   { id: 'hrnn', label: 'HRNN' },
   { id: 'priority', label: 'Priority' },
   { id: 'priority-preemptive', label: 'Preemptive Priority' },
@@ -203,10 +205,10 @@ export default function ControlsCard({
         />
       )}
 
-      {(algorithm === 'rr' || algorithm === 'mlq') && (
+      {(algorithm === 'rr' || algorithm === 'mlq' || algorithm === 'mlfq') && (
         <div className="field">
           <div className="field-label">
-            <label htmlFor="quantum">{algorithm === 'mlq' ? 'Queue 1 time quantum' : 'Time quantum'}</label>
+            <label htmlFor="quantum">{algorithm === 'mlq' || algorithm === 'mlfq' ? 'Queue 1 time quantum' : 'Time quantum'}</label>
           </div>
           <input
             id="quantum"
@@ -218,6 +220,9 @@ export default function ControlsCard({
             aria-describedby={errors.quantum ? 'quantum-errors' : undefined}
             onChange={(e) => onQuantum(e.target.value)}
           />
+          {algorithm === 'mlfq' && !errors.quantum && (
+            <p className="hint">Queue 2 uses twice this quantum. Queue 3 is FCFS.</p>
+          )}
           {errors.quantum && <FieldErrors id="quantum-errors" messages={[errors.quantum]} />}
         </div>
       )}

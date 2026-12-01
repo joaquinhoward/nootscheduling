@@ -22,6 +22,8 @@ npm run build   # production build in dist/
 | Shortest Job First (SJF) | `src/algorithms/sjf.js` | Done |
 | Shortest Remaining Time First (SRTF) | `src/algorithms/srtf.js` | Done |
 | Longest Remaining Time First (LRTF) | `src/algorithms/lrtf.js` | Done |
+| Longest Job First (LJF) — bonus | `src/algorithms/ljf.js` | Done |
+| Multilevel Feedback Queue (MLFQ) — bonus | `src/algorithms/mlfq.js` | Done |
 | Multilevel Queue Scheduling (MLQ) | `src/algorithms/mlq.js` | Done |
 | Highest Response Ratio Next (HRNN) | `src/algorithms/hrnn.js` | Done |
 | Priority Scheduling | `src/algorithms/priority.js` | Done |
@@ -60,6 +62,25 @@ Preemptive. The process with the **longest remaining time** among those that hav
 remaining time decreases, a newly arrived or waiting ready process can overtake it; ties go to the earlier arrival, then
 the lower process number.
 
+### LJF
+
+Non-preemptive. Whenever the CPU is free, the arrived process with the **longest burst time** runs to completion.
+Ties on burst time go to the earlier arrival, then to the lower process number. When no process has arrived, the CPU
+is **Idle** until the next arrival. (The preemptive version, LRTF, is a separate algorithm.)
+
+### MLFQ
+
+Three queues. Every process starts in Q1. Q1 is Round Robin with the configurable quantum `q`, Q2 is Round Robin with
+quantum `2q`, and Q3 is FCFS. A process that uses its whole quantum without finishing is **demoted** one queue (Q3 is
+the bottom). A higher queue always runs first, so a new arrival in Q1 preempts a running Q2 or Q3 process; the
+preempted process goes back to the **front** of its own queue and keeps the rest of its quantum. Processes arriving
+together enter Q1 in lower process number order, and the CPU is Idle when nothing is ready. Unlike MLQ, processes move
+between queues.
+
+Load **MLFQ: demotion and preemption** (arrivals `0 3 4`, bursts `8 1 3`, `q = 2`): P1 runs 0–2 in Q1 and is demoted,
+runs 2–3 in Q2 until P2 arrives and preempts it, P2 finishes 3–4, P3 runs 4–6 in Q1 and is demoted, P1 resumes 6–9
+(rest of its Q2 quantum) and drops to Q3, P3 runs 9–10 in Q2, and P1 finishes 10–12 in Q3.
+
 ### MLQ
 
 Processes stay in one queue. Q1 uses Round Robin with a configurable quantum, Q2 uses FCFS, and Q3 uses SJF.
@@ -82,6 +103,7 @@ Load **MLQ with fixed queue priorities**, or enter arrivals `0 1 2 4 3`, bursts 
 
 Check for average turnaround **7.80**, waiting **4.80**, and response **2.20**. Use Play or Next to see
 the interruptions, quantum expiry, and resumptions.
+
 ### HRNN
 
 Non-preemptive. Whenever the CPU is free, calculate `(waiting + burst) / burst` for each ready process, where
@@ -157,7 +179,7 @@ Formulas: Turnaround = Completion − Arrival, Waiting = Turnaround − Burst, R
 
 ## Simulator
 
-`src/App.jsx` is the simulator page for FCFS, Round Robin, SJF, SRTF, LRTF, MLQ, HRNN, Priority Scheduling, and Preemptive Priority:
+`src/App.jsx` is the simulator page for FCFS, Round Robin, SJF, SRTF, LRTF, LJF, MLQ, MLFQ, HRNN, Priority Scheduling, and Preemptive Priority:
 
 - **Arrival times** and **Burst times** are typed as lists, e.g. `0 2 4 6` and `5 3 1 2` (spaces or commas).
   Value *i* of each list becomes process P*i*. Both Priority algorithms add a **Priorities** list; Preemptive Priority

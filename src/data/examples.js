@@ -60,6 +60,22 @@ export const EXAMPLES = [
     burst: '5 3 4',
   },
   {
+    id: 'ljf-arrivals',
+    label: 'LJF with staggered arrivals',
+    algorithm: 'ljf',
+    quantum: '2',
+    arrival: '0 1 2',
+    burst: '3 5 2',
+  },
+  {
+    id: 'mlfq-demotion',
+    label: 'MLFQ: demotion and preemption (q = 2)',
+    algorithm: 'mlfq',
+    quantum: '2',
+    arrival: '0 3 4',
+    burst: '8 1 3',
+  },
+  {
     id: 'mlq-fixed-priority',
     label: 'MLQ with fixed queue priorities',
     algorithm: 'mlq',

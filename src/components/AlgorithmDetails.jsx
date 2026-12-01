@@ -52,6 +52,27 @@ const DETAILS = {
       ['Idle', 'The CPU waits when no process has arrived yet'],
     ],
   },
+  ljf: {
+    title: 'Longest Job First',
+    summary:
+      'When the CPU is free, the process with the longest burst time among those that have arrived runs to completion.',
+    facts: [
+      ['Type', 'Non-preemptive (the preemptive version is LRTF)'],
+      ['Ties', 'Same burst time: earlier arrival first, then lower process number'],
+      ['Idle', 'The CPU waits when no process has arrived yet'],
+    ],
+  },
+  mlfq: {
+    title: 'Multilevel Feedback Queue',
+    summary:
+      'Every process starts in Queue 1. A process that uses its whole quantum without finishing is demoted to the next queue, and higher queues always run first.',
+    facts: [
+      ['Queue 1', 'Round Robin, quantum q (highest priority)'],
+      ['Queue 2', 'Round Robin, quantum 2q'],
+      ['Queue 3', 'First-Come, First-Served (no time limit)'],
+      ['Preemption', 'A new arrival in Queue 1 preempts Queue 2 or 3; the preempted process returns to the front of its queue and keeps its remaining quantum'],
+    ],
+  },
   mlq: {
     title: 'Multilevel Queue Scheduling',
     summary: 'Processes stay in their assigned queue. A higher-priority queue can interrupt a lower-priority queue.',

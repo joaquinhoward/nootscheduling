@@ -12,6 +12,8 @@ describe('EXAMPLES', () => {
       'sjf-arrivals',
       'srtf-arrivals',
       'lrtf-arrivals',
+      'ljf-arrivals',
+      'mlfq-demotion',
       'mlq-fixed-priority',
       'hrnn-waiting',
       'priority-classic',

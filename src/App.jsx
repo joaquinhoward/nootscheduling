@@ -6,6 +6,8 @@ import { srtf } from './algorithms/srtf.js'
 import { mlq } from './algorithms/mlq.js'
 import { hrnn } from './algorithms/hrnn.js'
 import { lrtf } from './algorithms/lrtf.js'
+import { ljf } from './algorithms/ljf.js'
+import { mlfq } from './algorithms/mlfq.js'
 import { priorityScheduling } from './algorithms/priority.js'
 import { preemptivePriority } from './algorithms/preemptivePriority.js'
 import {
@@ -41,6 +43,8 @@ const ALGORITHM_NAMES = {
   srtf: 'Shortest Remaining Time First',
   hrnn: 'Highest Response Ratio Next',
   lrtf: 'Longest Remaining Time First',
+  ljf: 'Longest Job First',
+  mlfq: 'Multilevel Feedback Queue',
   mlq: 'Multilevel Queue Scheduling',
   priority: 'Priority Scheduling',
   'priority-preemptive': 'Preemptive Priority Scheduling',
@@ -54,6 +58,8 @@ function runAlgorithm(algorithm, processes, quantum, priorities, agingInterval) 
   if (algorithm === 'srtf') return srtf(processes)
   if (algorithm === 'hrnn') return hrnn(processes)
   if (algorithm === 'lrtf') return lrtf(processes)
+  if (algorithm === 'ljf') return ljf(processes)
+  if (algorithm === 'mlfq') return mlfq(processes, quantum)
   if (algorithm === 'priority' || algorithm === 'priority-preemptive') {
     const rankedProcesses = processes.map((p, i) => ({ ...p, priority: priorities[i] }))
     if (algorithm === 'priority-preemptive') return preemptivePriority(rankedProcesses, agingInterval)
@@ -93,7 +99,7 @@ export default function App() {
     const assignments = isMlq
       ? validateQueues(values.queues, splitList(values.arrival).length)
       : { queues: null, errors: [] }
-    const checked = (values.algorithm === 'rr' || isMlq) ? validateQuantum(values.quantum) : { quantum: null, error: null }
+    const checked = (values.algorithm === 'rr' || isMlq || values.algorithm === 'mlfq') ? validateQuantum(values.quantum) : { quantum: null, error: null }
     const checkedAging =
       values.algorithm === 'priority-preemptive'
         ? validateAgingInterval(values.agingInterval)
