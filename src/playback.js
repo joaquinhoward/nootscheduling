@@ -82,6 +82,15 @@ function describePriorityEvents(events, time) {
     .filter(Boolean)
 }
 
+function describeHrnnDispatch(events, time) {
+  const dispatch = events.find((event) => event.type === 'hrnn-dispatch' && event.time === time)
+  if (!dispatch) return []
+
+  const { pid, waiting, burst } = dispatch
+  const ratio = ((waiting + burst) / burst).toFixed(2)
+  return [`P${pid} is selected with response ratio (${waiting} + ${burst}) / ${burst} = ${ratio}.`]
+}
+
 function remainingAtTime(gantt, results, pid, time) {
   const process = results.find((result) => result.pid === pid)
   if (!process) return 0
@@ -160,6 +169,7 @@ export function describeStep(gantt, results, step, algorithm, events = []) {
 
   if (step === 1) {
     parts.push(...describeArrivals(results, start, algorithm))
+    if (algorithm === 'hrnn') parts.push(...describeHrnnDispatch(events, start))
     if (algorithm === 'priority-preemptive') parts.push(...describePriorityEvents(events, start))
   }
 
@@ -189,6 +199,8 @@ export function describeStep(gantt, results, step, algorithm, events = []) {
     parts.push(...describeArrivals(results, end, algorithm))
     if (algorithm === 'priority-preemptive') parts.push(...describePriorityEvents(events, end))
   }
+
+  if (algorithm === 'hrnn') parts.push(...describeHrnnDispatch(events, end))
 
   return `${prefix}${parts.join(' ')}`
 }

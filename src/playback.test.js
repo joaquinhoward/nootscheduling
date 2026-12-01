@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { hrnn } from './algorithms/hrnn.js'
 import {
   describeStep,
   effectivePrioritiesAtTime,
@@ -242,4 +243,24 @@ describe('describeStep', () => {
       `Step 2 of 4: P1 runs from 2 to 4. P2's effective priority improves from 2 to 1 after 4 units waiting in the ready queue. P2 (effective priority 1) outranks P1 (2), so it preempts P1.`,
     )
   })
+})
+
+it('narrates HRNN dispatches without adding playback steps or preempting on arrival', () => {
+  const { gantt, results, events } = hrnn([
+    { pid: 1, arrival: 0, burst: 4 },
+    { pid: 2, arrival: 2, burst: 1 },
+    { pid: 3, arrival: 8, burst: 2 },
+  ])
+  expect(playbackTimes(gantt, results, events)).toEqual([0, 2, 4, 5, 8, 10])
+  expect(playbackTimes(gantt, results, events)).toEqual(playbackTimes(gantt, results))
+  const first = describeStep(gantt, results, 1, 'hrnn', events)
+  expect(first).toContain('P1 is selected with response ratio (0 + 4) / 4 = 1.00.')
+  expect(first).toContain('P1 runs from 0 to 2. At 2, P2 arrives')
+  expect(first).not.toContain('P2 is selected')
+  expect(describeStep(gantt, results, 2, 'hrnn', events)).toContain(
+    'P1 finishes. P2 is selected with response ratio (2 + 1) / 1 = 3.00.',
+  )
+  expect(describeStep(gantt, results, 4, 'hrnn', events)).toContain(
+    'At 8, P3 arrives with burst time 2. P3 is selected with response ratio (0 + 2) / 2 = 1.00.',
+  )
 })
