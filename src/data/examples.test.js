@@ -13,6 +13,7 @@ describe('EXAMPLES', () => {
       'srtf-arrivals',
       'lrtf-arrivals',
       'mlq-fixed-priority',
+      'hrnn-waiting',
       'priority-classic',
       'priority-preemptive-exam-b7',
       'priority-aging',

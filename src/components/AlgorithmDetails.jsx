@@ -62,6 +62,17 @@ const DETAILS = {
       ['Resumption', 'Interrupted processes keep their turn and resume when higher queues are empty'],
     ],
   },
+  hrnn: {
+    title: 'Highest Response Ratio Next',
+    summary:
+      'When the CPU is free, the ready process with the highest response ratio runs to completion.',
+    facts: [
+      ['Type', 'Non-preemptive'],
+      ['Response ratio', '(Waiting time + burst time) / burst time'],
+      ['Ties', 'Same response ratio: earlier arrival first, then lower process number'],
+      ['Idle', 'The CPU waits until the next arrival when no process is ready'],
+    ],
+  },
   priority: {
     title: 'Priority Scheduling',
     summary:

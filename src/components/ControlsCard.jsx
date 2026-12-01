@@ -8,6 +8,7 @@ const ALGORITHM_OPTIONS = [
   { id: 'srtf', label: 'SRTF' },
   { id: 'lrtf', label: 'LRTF' },
   { id: 'mlq', label: 'MLQ' },
+  { id: 'hrnn', label: 'HRNN' },
   { id: 'priority', label: 'Priority' },
   { id: 'priority-preemptive', label: 'Preemptive Priority' },
 ]

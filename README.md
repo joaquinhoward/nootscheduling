@@ -23,6 +23,7 @@ npm run build   # production build in dist/
 | Shortest Remaining Time First (SRTF) | `src/algorithms/srtf.js` | Done |
 | Longest Remaining Time First (LRTF) | `src/algorithms/lrtf.js` | Done |
 | Multilevel Queue Scheduling (MLQ) | `src/algorithms/mlq.js` | Done |
+| Highest Response Ratio Next (HRNN) | `src/algorithms/hrnn.js` | Done |
 | Priority Scheduling | `src/algorithms/priority.js` | Done |
 | Preemptive Priority — bonus | `src/algorithms/preemptivePriority.js` | Done |
 
@@ -70,17 +71,34 @@ Load **MLQ with fixed queue priorities**, or enter arrivals `0 1 2 4 3`, bursts 
 
 | Interval | Process | Decision |
 |----------|---------|----------|
-| 0?1 | P1 (Q3) | Only ready job |
-| 1?2 | P2 (Q2) | Q2 interrupts Q3 |
-| 2?4 | P3 (Q1) | Q1 interrupts Q2 |
-| 4?5 | P4 (Q1) | Arrival at quantum expiry goes ahead of requeued P3 |
-| 5?6 | P3 (Q1) | Finishes its remaining unit |
-| 6?9 | P2 (Q2) | Resumes its interrupted turn |
-| 9?14 | P1 (Q3) | Resumes its interrupted turn |
-| 14?15 | P5 (Q3) | Finishes the schedule |
+| 0–1 | P1 (Q3) | Only ready job |
+| 1–2 | P2 (Q2) | Q2 interrupts Q3 |
+| 2–4 | P3 (Q1) | Q1 interrupts Q2 |
+| 4–5 | P4 (Q1) | Arrival at quantum expiry goes ahead of requeued P3 |
+| 5–6 | P3 (Q1) | Finishes its remaining unit |
+| 6–9 | P2 (Q2) | Resumes its interrupted turn |
+| 9–14 | P1 (Q3) | Resumes its interrupted turn |
+| 14–15 | P5 (Q3) | Finishes the schedule |
 
 Check for average turnaround **7.80**, waiting **4.80**, and response **2.20**. Use Play or Next to see
 the interruptions, quantum expiry, and resumptions.
+### HRNN
+
+Non-preemptive. Whenever the CPU is free, calculate `(waiting + burst) / burst` for each ready process, where
+waiting is the current time minus arrival time. The highest ratio wins. Ties go to the earlier arrival, then the
+lower process number. If no process is ready, the CPU is Idle until the next arrival.
+
+Load **HRNN with staggered arrivals** to try arrivals `0 1 5` and bursts `6 4 2`.
+
+| Time | Ready-process ratios | CPU block |
+|------|----------------------|-----------|
+| 0 | P1 = 1.00 | P1 from 0 to 6 |
+| 6 | P2 = (5 + 4) / 4 = 2.25, P3 = (1 + 2) / 2 = 1.50 | P2 from 6 to 10 |
+| 10 | P3 = (5 + 2) / 2 = 3.50 | P3 from 10 to 12 |
+
+At time 6, the longer wait gives P2 the higher ratio even though P3 has the shorter burst. Average turnaround is
+7.33, average waiting is 3.33, and average response time is 3.33. The response ratio is the dispatch score.
+Response time measures the delay from arrival to first start.
 
 ### Priority Scheduling
 
@@ -115,7 +133,7 @@ Every algorithm takes processes and returns the same result shape, so the UI can
   gantt:    [{ pid: 1, start: 0, end: 2 }, { pid: 'Idle', start: 2, end: 4 }, ...],
   results:  [{ pid, arrival, burst, completion, turnaround, waiting, response }, ...], // sorted by pid
   averages: { turnaround, waiting, response }, // rounded to 2 decimals
-  events:   [...] // optional narration events for MLQ and Preemptive Priority
+  events:   [...] // optional narration events for MLQ, HRNN, and Preemptive Priority
 }
 ```
 
@@ -139,17 +157,17 @@ Formulas: Turnaround = Completion − Arrival, Waiting = Turnaround − Burst, R
 
 ## Simulator
 
-`src/App.jsx` is the simulator page for FCFS, Round Robin, SJF, SRTF, LRTF, MLQ, Priority Scheduling, and Preemptive Priority:
+`src/App.jsx` is the simulator page for FCFS, Round Robin, SJF, SRTF, LRTF, MLQ, HRNN, Priority Scheduling, and Preemptive Priority:
 
 - **Arrival times** and **Burst times** are typed as lists, e.g. `0 2 4 6` and `5 3 1 2` (spaces or commas).
   Value *i* of each list becomes process P*i*. Both Priority algorithms add a **Priorities** list; Preemptive Priority
-  also adds an **Aging interval**. Press Enter in any field to run.
+  also adds an **Aging interval**. MLQ adds a **Queues** list and a Q1 time quantum. Press Enter in any field to run.
 - **Random** fills in 3–6 random processes and runs them. **Load an example** runs a ready-made set (lecture
-  examples, an idle gap, arrivals during a quantum, SJF/SRTF with staggered arrivals, classic Priority, and
+  examples, an idle gap, arrivals during a quantum, SJF/SRTF/HRNN with staggered arrivals, MLQ with fixed queue priorities, classic Priority, and
   Preemptive Priority examples).
 - Errors appear under the field they belong to.
 - After a run, **Play**, **Prev**, **Next** and the slider step through arrivals, scheduling boundaries, and (for
   Preemptive Priority) aging events without splitting continuous Gantt blocks. Decision narration explains
-  preemption and tie behavior. The results table fills in as each process finishes, and averages appear at the last step.
+  response ratios, preemption, and tie behavior. The results table fills in as each process finishes, and averages appear at the last step.
 - The sun/moon button in the top right switches between light and dark mode. The page follows the system setting
   until you pick one, then remembers your choice.
