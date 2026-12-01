@@ -60,6 +60,14 @@ export const EXAMPLES = [
     burst: '5 3 4',
   },
   {
+    id: 'hrnn-waiting',
+    label: 'HRNN with staggered arrivals',
+    algorithm: 'hrnn',
+    quantum: '2',
+    arrival: '0 1 5',
+    burst: '6 4 2',
+  },
+  {
     id: 'priority-classic',
     label: 'Priority Scheduling (all arrive at 0)',
     algorithm: 'priority',

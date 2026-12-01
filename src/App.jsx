@@ -3,6 +3,7 @@ import { fcfs } from './algorithms/fcfs.js'
 import { roundRobin } from './algorithms/roundRobin.js'
 import { sjf } from './algorithms/sjf.js'
 import { srtf } from './algorithms/srtf.js'
+import { hrnn } from './algorithms/hrnn.js'
 import { lrtf } from './algorithms/lrtf.js'
 import { priorityScheduling } from './algorithms/priority.js'
 import { preemptivePriority } from './algorithms/preemptivePriority.js'
@@ -36,6 +37,7 @@ const ALGORITHM_NAMES = {
   rr: 'Round Robin',
   sjf: 'Shortest Job First',
   srtf: 'Shortest Remaining Time First',
+  hrnn: 'Highest Response Ratio Next',
   lrtf: 'Longest Remaining Time First',
   priority: 'Priority Scheduling',
   'priority-preemptive': 'Preemptive Priority Scheduling',
@@ -46,6 +48,7 @@ function runAlgorithm(algorithm, processes, quantum, priorities, agingInterval) 
   if (algorithm === 'rr') return roundRobin(processes, quantum)
   if (algorithm === 'sjf') return sjf(processes)
   if (algorithm === 'srtf') return srtf(processes)
+  if (algorithm === 'hrnn') return hrnn(processes)
   if (algorithm === 'lrtf') return lrtf(processes)
   if (algorithm === 'priority' || algorithm === 'priority-preemptive') {
     const rankedProcesses = processes.map((p, i) => ({ ...p, priority: priorities[i] }))
